@@ -14,7 +14,7 @@ import {
 } from "react-icons/fa";
 
 /* Assets — only these two are used */
-import CEO from "../assets/women/CEO.jpg";
+import CEO from "../assets/women/CE1.jpg";
 import Signature from "../assets/women/Signature.jpg";
 
 /* ═════════════════════════════════════════════════════════════
