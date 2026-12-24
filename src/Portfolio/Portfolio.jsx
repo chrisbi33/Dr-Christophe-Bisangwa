@@ -14,6 +14,7 @@ import {
 } from "react-icons/fa";
 
 /* Assets */
+import CEO1 from "../assets/women/CEO.jpg";
 import CEO from "../assets/women/CE1.jpg";
 import Signature from "../assets/women/Signature.jpg";
 
@@ -1275,6 +1276,25 @@ export default function Portfolio() {
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
   const [isLoading, setIsLoading] = useState(false);
 
+const [mobileOpen, setMobileOpen] = useState(false);
+
+// Close mobile menu on Escape, resize above breakpoint, or scroll
+useEffect(() => {
+  if (!mobileOpen) return;
+  const onKey = (e) => e.key === "Escape" && setMobileOpen(false);
+  const onResize = () => {
+    if (window.innerWidth > 900) setMobileOpen(false);
+  };
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("resize", onResize);
+  const prev = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  return () => {
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", onResize);
+    document.body.style.overflow = prev;
+  };
+}, [mobileOpen]);
   useEffect(() => {
     const root = document.documentElement;
     Object.entries(THEMES[theme]).forEach(([k, v]) => root.style.setProperty(k, v));
@@ -1529,143 +1549,373 @@ export default function Portfolio() {
       />
 
       {/* ═══════════════════════════════════════════════════════════
-          NAVBAR
-          ═══════════════════════════════════════════════════════════ */}
-      <header
+    NAVBAR — responsive (desktop inline / mobile dropdown)
+    ═══════════════════════════════════════════════════════════ */}
+<header
+  style={{
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 90,
+    background: scrolled || mobileOpen ? "var(--bg-deep)" : "transparent",
+    borderBottom:
+      scrolled || mobileOpen
+        ? "1px solid var(--border-subtle)"
+        : "1px solid transparent",
+    transition: "background 0.3s ease, border-color 0.3s ease",
+    backdropFilter: scrolled || mobileOpen ? "blur(12px)" : "none",
+  }}
+>
+  <style>{`
+    .nav-desktop { display: flex !important; }
+    .nav-mobile-toggle { display: none !important; }
+    @media (max-width: 900px) {
+      .nav-desktop { display: none !important; }
+      .nav-mobile-toggle { display: flex !important; }
+    }
+    .nav-link {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 2px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+    .nav-mobile-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 0.2s, padding-left 0.2s;
+    }
+    .nav-mobile-link:hover,
+    .nav-mobile-link:active {
+      background: var(--bg-elevated);
+      padding-left: 24px;
+    }
+    .nav-mobile-link:last-of-type {
+      border-bottom: none;
+    }
+  `}</style>
+
+  <div
+    style={{
+      maxWidth: 1280,
+      margin: "0 auto",
+      padding: "0 24px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      height: 68,
+    }}
+  >
+    {/* Brand */}
+    <Link
+      to="/"
+      onClick={() => setMobileOpen(false)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        textDecoration: "none",
+        color: "var(--text-primary)",
+        fontWeight: 700,
+        fontSize: 15,
+        letterSpacing: "0.04em",
+        fontFamily: "'Fraunces', serif",
+        zIndex: 2,
+      }}
+    >
+      <span
         style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 90,
-          background: scrolled ? "var(--bg-deep)" : "transparent",
-          borderBottom: scrolled
-            ? "1px solid var(--border-subtle)"
-            : "1px solid transparent",
-          transition: "background 0.3s ease, border-color 0.3s ease",
-          backdropFilter: scrolled ? "blur(12px)" : "none",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 32,
+          height: 32,
+          borderRadius: "50%",
+          background: "var(--accent-1)",
+          color: "#F8F5F0",
+          fontWeight: 700,
+          fontSize: 13,
         }}
       >
-        <div
-          style={{
-            maxWidth: 1280,
-            margin: "0 auto",
-            padding: "0 24px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            height: 68,
+        CB
+      </span>
+      <span className="brand-text">Dr. Christophe Bisangwa</span>
+    </Link>
+
+    {/* Desktop nav */}
+    <nav className="nav-desktop" style={{ alignItems: "center", gap: 6 }}>
+      {[
+        { label: "About", href: "#about" },
+        { label: "Impact", href: "#impact" },
+        { label: "Services", href: "#services" },
+        { label: "Experience", href: "#experience" },
+        { label: "Contact", href: "#contact" },
+      ].map((item) => (
+        <a
+          key={item.label}
+          href={item.href}
+          className="nav-link"
+          onClick={(e) => {
+            e.preventDefault();
+            const t = document.querySelector(item.href);
+            if (t)
+              t.scrollIntoView({
+                behavior: reduceMotion ? "auto" : "smooth",
+                block: "start",
+              });
           }}
         >
-          <Link
-            to="/"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              textDecoration: "none",
-              color: "var(--text-primary)",
-              fontWeight: 700,
-              fontSize: 15,
-              letterSpacing: "0.04em",
-              fontFamily: "'Fraunces', serif",
-            }}
-          >
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 32,
-                height: 32,
-                borderRadius: "50%",
-                background: "var(--accent-1)",
-                color: "#F8F5F0",
-                fontWeight: 700,
-                fontSize: 13,
-              }}
-            >
-              CB
-            </span>
-            Dr. Christophe Bisangwa
-          </Link>
+          {item.label}
+        </a>
+      ))}
 
-          <nav style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            {[
-              { label: "About", href: "#about" },
-              { label: "Impact", href: "#impact" },
-              { label: "Services", href: "#services" },
-              { label: "Experience", href: "#experience" },
-              { label: "Contact", href: "#contact" },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                onClick={(e) => {
-                  e.preventDefault();
+      <button
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+        style={{
+          marginLeft: 8,
+          width: 36,
+          height: 36,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          border: "1px solid var(--border-subtle)",
+          borderRadius: "50%",
+          background: "var(--bg-card)",
+          color: "var(--text-secondary)",
+          cursor: "pointer",
+          transition: "border-color 0.2s, color 0.2s",
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.borderColor = "var(--accent-1)";
+          e.currentTarget.style.color = "var(--accent-1)";
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.borderColor = "var(--border-subtle)";
+          e.currentTarget.style.color = "var(--text-secondary)";
+        }}
+      >
+        {theme === "light" ? <FaMoon size={14} /> : <FaSun size={14} />}
+      </button>
+
+      <button
+        onClick={openPasscode}
+        style={{
+          marginLeft: 8,
+          padding: "8px 18px",
+          fontSize: 12,
+          fontWeight: 700,
+          letterSpacing: "0.14em",
+          textTransform: "uppercase",
+          background: "var(--accent-1)",
+          color: "#F8F5F0",
+          border: "none",
+          borderRadius: 2,
+          cursor: "pointer",
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
+          transition: "opacity 0.2s",
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+        onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+      >
+        <FaLock size={11} /> Download CV
+      </button>
+    </nav>
+
+    {/* Mobile hamburger */}
+    <button
+      className="nav-mobile-toggle"
+      onClick={() => setMobileOpen((v) => !v)}
+      aria-label={mobileOpen ? "Close menu" : "Open menu"}
+      aria-expanded={mobileOpen}
+      aria-controls="mobile-nav-panel"
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        width: 42,
+        height: 42,
+        border: "1px solid var(--border-subtle)",
+        borderRadius: 2,
+        background: "var(--bg-card)",
+        color: "var(--text-primary)",
+        cursor: "pointer",
+        position: "relative",
+        flexShrink: 0,
+      }}
+    >
+      <span
+        style={{
+          position: "absolute",
+          width: 18,
+          height: 2,
+          background: "currentColor",
+          transform: mobileOpen
+            ? "rotate(45deg)"
+            : "translateY(-6px)",
+          transition: "transform 0.3s cubic-bezier(0.22,1,0.36,1), opacity 0.2s",
+          opacity: 1,
+        }}
+      />
+      <span
+        style={{
+          position: "absolute",
+          width: 18,
+          height: 2,
+          background: "currentColor",
+          opacity: mobileOpen ? 0 : 1,
+          transition: "opacity 0.2s",
+        }}
+      />
+      <span
+        style={{
+          position: "absolute",
+          width: 18,
+          height: 2,
+          background: "currentColor",
+          transform: mobileOpen
+            ? "rotate(-45deg)"
+            : "translateY(6px)",
+          transition: "transform 0.3s cubic-bezier(0.22,1,0.36,1), opacity 0.2s",
+          opacity: 1,
+        }}
+      />
+    </button>
+  </div>
+
+  {/* Mobile dropdown panel */}
+  <AnimatePresence>
+    {mobileOpen && (
+      <motion.nav
+        id="mobile-nav-panel"
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: "auto" }}
+        exit={{ opacity: 0, height: 0 }}
+        transition={{ duration: 0.3, ease: EASE }}
+        style={{
+          overflow: "hidden",
+          borderTop: "1px solid var(--border-subtle)",
+          background: "var(--bg-surface)",
+        }}
+        aria-label="Mobile navigation"
+      >
+        <div style={{ padding: "8px 0 0" }}>
+          {[
+            { label: "About", href: "#about", icon: <FaStar /> },
+            { label: "Impact", href: "#impact", icon: <FaChartBar /> },
+            { label: "Services", href: "#services", icon: <FaHandsHelping /> },
+            { label: "Experience", href: "#experience", icon: <FaAward /> },
+            { label: "Contact", href: "#contact", icon: <FaEnvelope /> },
+          ].map((item) => (
+            <a
+              key={item.label}
+              href={item.href}
+              className="nav-mobile-link"
+              onClick={(e) => {
+                e.preventDefault();
+                setMobileOpen(false);
+                setTimeout(() => {
                   const t = document.querySelector(item.href);
                   if (t)
                     t.scrollIntoView({
                       behavior: reduceMotion ? "auto" : "smooth",
                       block: "start",
                     });
-                }}
-                style={{
-                  padding: "8px 14px",
-                  fontSize: 13,
-                  fontWeight: 500,
-                  color: "var(--text-muted)",
-                  textDecoration: "none",
-                  borderRadius: 2,
-                  transition: "color 0.2s, background 0.2s",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = "var(--text-primary)";
-                  e.currentTarget.style.background = "var(--bg-elevated)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = "var(--text-muted)";
-                  e.currentTarget.style.background = "transparent";
-                }}
-              >
+                }, 300);
+              }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 32,
+                    height: 32,
+                    background: "var(--bg-elevated)",
+                    color: "var(--accent-1)",
+                    borderRadius: 2,
+                    fontSize: 13,
+                  }}
+                >
+                  {item.icon}
+                </span>
                 {item.label}
-              </a>
-            ))}
+              </span>
+              <FaArrowRight size={11} style={{ color: "var(--accent-1)" }} />
+            </a>
+          ))}
 
+          {/* Actions row */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "20px 20px 24px",
+              borderTop: "1px solid var(--border-subtle)",
+              marginTop: 4,
+            }}
+          >
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
               style={{
-                marginLeft: 8,
-                width: 36,
-                height: 36,
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "50%",
+                gap: 8,
+                padding: "12px 16px",
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
                 background: "var(--bg-card)",
-                color: "var(--text-secondary)",
+                color: "var(--text-primary)",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 2,
                 cursor: "pointer",
-                transition: "border-color 0.2s, color 0.2s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "var(--accent-1)";
-                e.currentTarget.style.color = "var(--accent-1)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "var(--border-subtle)";
-                e.currentTarget.style.color = "var(--text-secondary)";
+                flex: 1,
               }}
             >
-              {theme === "light" ? <FaMoon size={14} /> : <FaSun size={14} />}
+              {theme === "light" ? (
+                <>
+                  <FaMoon size={12} /> Dark
+                </>
+              ) : (
+                <>
+                  <FaSun size={12} /> Light
+                </>
+              )}
             </button>
 
             <button
-              onClick={openPasscode}
+              onClick={() => {
+                setMobileOpen(false);
+                openPasscode();
+              }}
               style={{
-                marginLeft: 8,
-                padding: "8px 18px",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                padding: "12px 16px",
                 fontSize: 12,
                 fontWeight: 700,
                 letterSpacing: "0.14em",
@@ -1675,19 +1925,17 @@ export default function Portfolio() {
                 border: "none",
                 borderRadius: 2,
                 cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                transition: "opacity 0.2s",
+                flex: 1,
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
             >
               <FaLock size={11} /> Download CV
             </button>
-          </nav>
+          </div>
         </div>
-      </header>
+      </motion.nav>
+    )}
+  </AnimatePresence>
+</header>
 
       {/* ═══════════════════════════════════════════════════════════
           HERO — clean editorial spread, no broken images
@@ -1766,9 +2014,9 @@ export default function Portfolio() {
                 color: "var(--text-muted)",
               }}
             >
-              Interdisciplinary scholar and logistics professional. PhD in Development
-              Studies (Sociology), Bachelor's in Logistics Management. I turn complex
-              supply chains and data into measurable community impact across East Africa.
+              I am a development scholar and logistics practitioner.
+               My work sits where rigorous research meets field operations.
+               I build the systems — supply chains, data pipelines, community programmes — that turn development theory into measurable change.
             </motion.p>
 
             <motion.div
@@ -1791,7 +2039,7 @@ export default function Portfolio() {
                   color: "var(--text-primary)",
                 }}
               >
-                "Solidarity is always our main key in delivering hope."
+                "The people closest to the problem are closest to the solution. My job is to get out of their way — and build the systems that let them lead."
               </p>
             </motion.div>
 
@@ -1975,8 +2223,8 @@ export default function Portfolio() {
                   left: 14,
                   width: 24,
                   height: 24,
-                  borderTop: "2px solid #E8C79A",
-                  borderLeft: "2px solid #E8C79A",
+                  borderTop: "1px solid #E8C79A",
+                  borderLeft: "1px solid #E8C79A",
                 }}
               />
               <span
@@ -1986,8 +2234,8 @@ export default function Portfolio() {
                   right: 14,
                   width: 24,
                   height: 24,
-                  borderBottom: "2px solid #E8C79A",
-                  borderRight: "2px solid #E8C79A",
+                  borderBottom: "1px solid #E8C79A",
+                  borderRight: "1px solid #E8C79A",
                 }}
               />
             </div>
@@ -2624,150 +2872,286 @@ export default function Portfolio() {
           </div>
         </section>
 
-        {/* ── CTA ── */}
-        <section id="cta" style={{ scrollMarginTop: 112 }}>
-          <OrnamentalDivider title="Let's build" />
-          <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.25 }}
-          >
-            <div
-              style={{
-                position: "relative",
-                overflow: "hidden",
-                padding: "56px 40px",
-                textAlign: "center",
-                background: "var(--text-primary)",
-                color: "var(--bg-deep)",
-                borderRadius: 4,
-              }}
-            >
-              <div
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  right: -128,
-                  top: -128,
-                  width: 320,
-                  height: 320,
-                  borderRadius: "50%",
-                  background: "rgba(176,74,47,0.22)",
-                  filter: "blur(110px)",
-                }}
-              />
-              <div
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  left: -80,
-                  bottom: -128,
-                  width: 288,
-                  height: 288,
-                  borderRadius: "50%",
-                  background: "rgba(155,123,74,0.20)",
-                  filter: "blur(110px)",
-                }}
-              />
-              <div style={{ position: "relative" }}>
-                <SectionMark n="08" label="Get involved" dark />
-                <h3
-                  className="font-display"
-                  style={{
-                    marginTop: 32,
-                    fontSize: "clamp(2rem, 4vw, 2.75rem)",
-                    fontWeight: 600,
-                    lineHeight: 1.05,
-                    letterSpacing: "-0.03em",
-                  }}
-                >
-                  Join our movement for{" "}
-                  <span style={{ fontStyle: "italic", color: "#E8C79A" }}>
-                    change.
-                  </span>
-                </h3>
-                <p
-                  style={{
-                    margin: "24px auto 0",
-                    maxWidth: 560,
-                    fontSize: 16,
-                    lineHeight: 1.75,
-                    opacity: 0.65,
-                  }}
-                >
-                  Your support creates ripples of transformation. Every collaboration
-                  helps build lasting impact across Sub-Saharan Africa.
-                </p>
-                <div
-                  style={{
-                    marginTop: 40,
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "center",
-                    gap: 16,
-                  }}
-                >
-                  <a
-                    href="#contact"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      const t = document.querySelector("#contact");
-                      if (t)
-                        t.scrollIntoView({
-                          behavior: reduceMotion ? "auto" : "smooth",
-                          block: "start",
-                        });
-                    }}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: "16px 32px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.18em",
-                      background: "var(--bg-deep)",
-                      color: "var(--text-primary)",
-                      textDecoration: "none",
-                      borderRadius: 2,
-                      transition: "opacity 0.2s",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
-                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-                  >
-                    <FaPaperPlane size={11} /> Start a conversation
-                  </a>
-                  <button
-                    onClick={openPasscode}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 10,
-                      padding: "16px 32px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.18em",
-                      background: "transparent",
-                      color: "var(--bg-deep)",
-                      border: "1px solid rgba(248,245,240,0.3)",
-                      borderRadius: 2,
-                      cursor: "pointer",
-                      transition: "opacity 0.2s",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.7")}
-                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-                  >
-                    <FaLock size={11} /> Download CV
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </section>
+        {/* ── CTA — split editorial: portrait left, message right ── */}
+<section id="cta" style={{ scrollMarginTop: 112 }}>
+  <OrnamentalDivider title="Let's build" />
+  <motion.div
+    variants={fadeUp}
+    initial="hidden"
+    whileInView="show"
+    viewport={{ once: true, amount: 0.25 }}
+  >
+    <style>{`
+      .cta-split {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0;
+        background: var(--text-primary);
+        color: var(--bg-deep);
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+      }
+      @media (min-width: 900px) {
+        .cta-split { grid-template-columns: 1fr 1.15fr; }
+      }
+      .cta-portrait {
+        position: relative;
+        min-height: 320px;
+        overflow: hidden;
+        background: var(--bg-elevated);
+      }
+      @media (min-width: 900px) {
+        .cta-portrait { min-height: 520px; }
+      }
+      .cta-portrait img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 25%;
+        display: block;
+      }
+      .cta-portrait::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to right,
+          rgba(21,19,17,0.15) 0%,
+          rgba(21,19,17,0.55) 60%,
+          rgba(21,19,17,0.95) 100%
+        );
+        pointer-events: none;
+      }
+      @media (max-width: 899px) {
+        .cta-portrait::after {
+          background: linear-gradient(
+            to bottom,
+            rgba(21,19,17,0.10) 0%,
+            rgba(21,19,17,0.55) 65%,
+            rgba(21,19,17,0.95) 100%
+          );
+        }
+      }
+      .cta-portrait-caption {
+        position: absolute;
+        left: 24px;
+        bottom: 24px;
+        z-index: 2;
+        color: #F8F5F0;
+      }
+      .cta-portrait-corner {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .cta-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 56px 44px;
+        z-index: 2;
+      }
+      @media (max-width: 899px) {
+        .cta-content {
+          padding: 40px 28px 44px;
+          text-align: center;
+          align-items: center;
+        }
+      }
+    `}</style>
 
+    <div className="cta-split">
+      {/* ── LEFT: portrait ── */}
+      <div className="cta-portrait">
+        <img src={CEO1} alt="Dr. Christophe Bisangwa" loading="lazy" />
+
+        {/* Corner ornaments */}
+        <span
+          className="cta-portrait-corner"
+          style={{
+            top: 16,
+            left: 16,
+            borderTop: "1px solid #E8C79A",
+            borderLeft: "1px solid #E8C79A",
+          }}
+        />
+        <span
+          className="cta-portrait-corner"
+          style={{
+            top: 16,
+            right: 16,
+            borderTop: "1px solid #E8C79A",
+            borderRight: "1px solid #E8C79A",
+          }}
+        />
+
+        {/* Caption */}
+        <div className="cta-portrait-caption">
+          <p
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: "0.22em",
+              textTransform: "uppercase",
+              color: "#E8C79A",
+              margin: 0,
+            }}
+          >
+            Solidarity · Hope · Action
+          </p>
+          <p
+            className="font-display"
+            style={{
+              marginTop: 8,
+              fontSize: 20,
+              fontWeight: 600,
+              lineHeight: 1.25,
+              color: "#F8F5F0",
+            }}
+          >
+            Every collaboration
+            <br />
+            builds a future.
+          </p>
+        </div>
+      </div>
+
+      {/* ── RIGHT: existing content ── */}
+      <div className="cta-content">
+        {/* Ambient glows */}
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            right: -128,
+            top: -128,
+            width: 320,
+            height: 320,
+            borderRadius: "50%",
+            background: "rgba(176,74,47,0.22)",
+            filter: "blur(110px)",
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: -80,
+            bottom: -128,
+            width: 288,
+            height: 288,
+            borderRadius: "50%",
+            background: "rgba(155,123,74,0.20)",
+            filter: "blur(110px)",
+            pointerEvents: "none",
+          }}
+        />
+
+        <div style={{ position: "relative", width: "100%", maxWidth: 560 }}>
+          <SectionMark n="08" label="Get involved" dark />
+
+          <h3
+            className="font-display"
+            style={{
+              marginTop: 32,
+              fontSize: "clamp(2rem, 4vw, 2.75rem)",
+              fontWeight: 600,
+              lineHeight: 1.05,
+              letterSpacing: "-0.03em",
+            }}
+          >
+            Join our SICP movement for{" "}
+            <span style={{ fontStyle: "italic", color: "#E8C79A" }}>change.</span>
+          </h3>
+
+          <p
+            style={{
+              marginTop: 24,
+              fontSize: 16,
+              lineHeight: 1.75,
+              opacity: 0.65,
+            }}
+          >
+            Your support creates ripples of transformation. Every collaboration
+            helps build lasting impact across Sub-Saharan Africa.
+          </p>
+
+          <div
+            style={{
+              marginTop: 40,
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <a
+              href="#contact"
+              onClick={(e) => {
+                e.preventDefault();
+                const t = document.querySelector("#contact");
+                if (t)
+                  t.scrollIntoView({
+                    behavior: reduceMotion ? "auto" : "smooth",
+                    block: "start",
+                  });
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 12,
+                padding: "16px 32px",
+                fontSize: 12,
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.18em",
+                background: "var(--bg-deep)",
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                borderRadius: 2,
+                transition: "opacity 0.2s",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+            >
+              <FaPaperPlane size={11} /> Start a conversation
+            </a>
+
+            <button
+              onClick={openPasscode}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "16px 32px",
+                fontSize: 12,
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.18em",
+                background: "transparent",
+                color: "var(--bg-deep)",
+                border: "1px solid rgba(248,245,240,0.3)",
+                borderRadius: 2,
+                cursor: "pointer",
+                transition: "opacity 0.2s",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.7")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+            >
+              <FaLock size={11} /> Download CV
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </motion.div>
+</section>
         {/* ── CONTACT ── */}
         <section id="contact" style={{ scrollMarginTop: 112 }}>
           <OrnamentalDivider title="Contact" />
