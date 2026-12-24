@@ -4,28 +4,27 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import jsPDF from "jspdf";
 import api from "../api/api";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   FaGraduationCap, FaTruck, FaChartBar, FaCode, FaGlobe,
-  FaRocket, FaArrowRight, FaEnvelope, FaPhone, FaMapMarkerAlt,
-  FaLinkedin, FaGithub, FaOrcid, FaResearchgate, FaQuoteLeft,
-  FaCheckCircle, FaHome, FaHandsHelping,
-  FaAward, FaFileAlt, FaChevronDown,
+  FaArrowRight, FaEnvelope, FaLinkedin, FaOrcid, FaQuoteLeft,
+  FaCheckCircle, FaHandsHelping, FaAward, FaFileAlt,
   FaSun, FaMoon, FaPaperPlane, FaSpinner, FaDownload,
+  FaLock, FaTimes, FaStar, FaMapMarkerAlt, FaUnlock,
 } from "react-icons/fa";
 
-/* Assets — only these two are used */
+/* Assets */
 import CEO from "../assets/women/CE1.jpg";
 import Signature from "../assets/women/Signature.jpg";
 
 /* ═════════════════════════════════════════════════════════════
-   THEME TOKENS — light = default (Leadership.jsx palette)
+   THEME TOKENS — light (paper) & dark (nocturne)
    ═════════════════════════════════════════════════════════════ */
 const THEMES = {
   light: {
     "--bg-deep": "#F8F5F0",
     "--bg-surface": "#FDFCFA",
     "--bg-card": "#FFFFFF",
-    "--bg-card-hover": "#FBF8F3",
     "--bg-elevated": "#F1EBE0",
     "--text-primary": "#151311",
     "--text-secondary": "#4A423B",
@@ -35,24 +34,14 @@ const THEMES = {
     "--accent-2": "#9B7B4A",
     "--accent-3": "#C8955A",
     "--accent-glow": "rgba(176,74,47,0.18)",
-    "--accent-glow-2": "rgba(155,123,74,0.14)",
-    "--gradient-primary": "linear-gradient(135deg, #B04A2F 0%, #9B7B4A 55%, #C8955A 100%)",
-    "--gradient-subtle": "linear-gradient(135deg, rgba(176,74,47,0.08) 0%, rgba(155,123,74,0.06) 50%, rgba(200,149,90,0.04) 100%)",
     "--border-subtle": "#E5DFD5",
     "--border-strong": "#D9D0C2",
-    "--border-glow": "rgba(176,74,47,0.45)",
     "--shadow-card": "0 4px 32px rgba(21,19,17,0.08)",
-    "--shadow-hover": "0 20px 60px -20px rgba(21,19,17,0.22)",
-    "--star-opacity": "0.15",
-    "--grain-blend": "multiply",
-    "--grain-opacity": "0.05",
-    "--hero-radial": "radial-gradient(ellipse at 20% 10%, rgba(176,74,47,0.06) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(155,123,74,0.05) 0%, transparent 60%), radial-gradient(ellipse at 50% 80%, rgba(200,149,90,0.04) 0%, transparent 55%)",
   },
   dark: {
     "--bg-deep": "#0A0806",
     "--bg-surface": "#0F0D0B",
     "--bg-card": "#151210",
-    "--bg-card-hover": "#1D1814",
     "--bg-elevated": "#1A1613",
     "--text-primary": "#F8F5F0",
     "--text-secondary": "rgba(248,245,240,0.68)",
@@ -62,18 +51,9 @@ const THEMES = {
     "--accent-2": "#9B7B4A",
     "--accent-3": "#E8C79A",
     "--accent-glow": "rgba(176,74,47,0.35)",
-    "--accent-glow-2": "rgba(232,199,154,0.22)",
-    "--gradient-primary": "linear-gradient(135deg, #B04A2F 0%, #9B7B4A 50%, #E8C79A 100%)",
-    "--gradient-subtle": "linear-gradient(135deg, rgba(176,74,47,0.14) 0%, rgba(155,123,74,0.10) 50%, rgba(232,199,154,0.06) 100%)",
     "--border-subtle": "rgba(248,245,240,0.10)",
     "--border-strong": "rgba(248,245,240,0.18)",
-    "--border-glow": "rgba(232,199,154,0.35)",
     "--shadow-card": "0 4px 32px rgba(0,0,0,0.5)",
-    "--shadow-hover": "0 20px 60px -20px rgba(0,0,0,0.8)",
-    "--star-opacity": "0.75",
-    "--grain-blend": "screen",
-    "--grain-opacity": "0.05",
-    "--hero-radial": "radial-gradient(ellipse at 20% 10%, rgba(176,74,47,0.10) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(155,123,74,0.08) 0%, transparent 60%), radial-gradient(ellipse at 50% 80%, rgba(232,199,154,0.05) 0%, transparent 55%)",
   },
 };
 
@@ -81,38 +61,62 @@ const PAPER_GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
 /* ═════════════════════════════════════════════════════════════
-   CONTACT POSTING — api.post with mailto fallback
-   ⚠️ Change CONTACT_PATH if Contact.jsx uses a different route.
+   CONTACT + CV PASSCODE
    ═════════════════════════════════════════════════════════════ */
 const CONTACT_PATH = "/contact";
+const CV_PASSCODE = "christophe123";
 
-const postContactMessage = async (formData) => {
-  try {
-    const res = await api.post(CONTACT_PATH, formData, { timeout: 60000 });
-    return res.data;
-  } catch (err) {
-    // Graceful fallback: open a pre-filled email draft if the backend route isn't live
-    const subject = encodeURIComponent(`[Portfolio] ${formData.subject}`);
-    const body = encodeURIComponent(
-      `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`
-    );
-    window.location.href = `mailto:christophebisangwa@gmail.com,chris@sicpcharity.org?subject=${subject}&body=${body}`;
-    throw new Error(
-      err?.response?.data?.message ||
-        "Server route unavailable — an email draft has been opened for you instead."
-    );
-  }
+const CONTACT_BLOCK = {
+  emails: ["christophebisangwa@gmail.com", "chris@sicpcharity.org"],
+  urls: ["https://dr-christophe-bisangwa.onrender.com", "www.sicpcharity.org"],
+  location: "East Africa · Beijing, China",
+  orcid: "0000-0003-3842-2961",
+  linkedin: "linkedin.com/in/dr-christophe-bisangwa-632613455",
+};
+
+const CREDENTIALS_LINE =
+  "PhD · Development Studies (Sociology)  |  Master of Rural Development and Management  |  BA · Logistics Management";
+
+const MASTER_NARRATIVE =
+  "My path is not linear — and that is the point. A BA in Logistics taught me to see systems; a Master of Rural Development and Management taught me to see institutions; a PhD in Development Studies taught me to see people. Between each degree I spent years teaching myself the next frontier — Stata and NVivo for research, then Java, Node.js, React, SQL, and cloud deployment for digital systems. I do not wait for a curriculum to be handed to me. I diagnose a gap, build a learning plan, and ship.";
+
+const PDF_PROFILES = {
+  cv: {
+    filename: "Dr_Christophe_Bisangwa_CV",
+    heading: "CURRICULUM VITAE",
+    tagline: "Scholar · Logistics Leader · Founder",
+    sections: ["profile", "whyMe", "experience", "education", "publications", "certifications", "skills", "languages"],
+    whyMeLead: "Scholar. Logistician. Founder. And a relentless self-taught technologist.",
+    whyMe: MASTER_NARRATIVE,
+  },
+  logistics: {
+    filename: "Dr_Christophe_Bisangwa_Resume_Logistics",
+    heading: "LOGISTICS & SUPPLY CHAIN RESUME",
+    tagline: "Cold-chain · Inventory · Multi-site operations",
+    sections: ["profile", "impact", "whyMe", "experience", "skills", "languages", "education"],
+    whyMeLead: "Practitioner first, theorist second — and a self-taught technologist throughout.",
+    whyMe: "I came to logistics as a practitioner, not a theorist — then I went back and earned the theory. A BA in Logistics Management taught me the fundamentals of cold-chain, procurement, and inventory. Years in the field taught me what the textbooks leave out. A Master of Rural Development and Management taught me how institutions actually allocate resources, and a PhD in Development Studies taught me to measure impact with the rigour donors now demand.",
+  },
+  academic: {
+    filename: "Dr_Christophe_Bisangwa_Resume_Academic",
+    heading: "ACADEMIC & COORDINATION RESUME",
+    tagline: "Research · Teaching · Programme Coordination",
+    sections: ["profile", "education", "whyMe", "publications", "experience", "certifications", "skills", "languages"],
+    whyMeLead: "Rigorous researcher. Programme coordinator. Lifelong learner.",
+    whyMe: "A PhD trains you to ask better questions; it does not train you to deliver a programme on time. I have done both. My doctoral work in Development Studies at China Agricultural University sits on top of a Master of Rural Development and Management and a Bachelor's in Logistics Management — three lenses on the same problem: how institutions and communities actually work.",
+  },
+  it: {
+    filename: "Dr_Christophe_Bisangwa_Resume_IT_FullStack",
+    heading: "IT & FULL-STACK RESUME",
+    tagline: "Full-stack · Personalised portfolio · Digital systems",
+    sections: ["profile", "whyMe", "stack", "experience", "projects", "education", "skills", "languages"],
+    whyMeLead: "How a sociologist ends up shipping full-stack code — and why it makes him a better builder.",
+    whyMe: "You may be asking: how does a sociologist end up writing full-stack code? The honest answer is years of relentless, self-directed training. My formal degrees taught me to see systems, institutions, and people. They did not teach me React. That came from late nights, side projects, and a refusal to be left behind by the era I am living in.",
+  },
 };
 
 /* ═════════════════════════════════════════════════════════════
-   PDF HELPERS
-   ═════════════════════════════════════════════════════════════ */
-/* ═════════════════════════════════════════════════════════════
-   PDF HELPERS  — redesigned, airier, futuristic
-   ═════════════════════════════════════════════════════════════ */
-/* ═════════════════════════════════════════════════════════════
-   PDF HELPERS  — final, bug-fixed, no SICP in filenames,
-   MPA replaced with Master of Rural Development and Management
+   PDF HELPERS (unchanged, working)
    ═════════════════════════════════════════════════════════════ */
 const loadImageAsDataUrl = async (url) => {
   if (!url) return null;
@@ -138,7 +142,6 @@ const getPdfImageFormat = (dataUrl = "") => {
   return "JPEG";
 };
 
-/* Pre-crop image to a circle in the browser — bulletproof, no jsPDF clip() */
 const makeCircularImage = (dataUrl, size = 320) =>
   new Promise((resolve) => {
     if (!dataUrl) return resolve(null);
@@ -166,86 +169,23 @@ const makeCircularImage = (dataUrl, size = 320) =>
     img.src = dataUrl;
   });
 
-/* ───────── Palette ───────── */
-const SKY_BLUE   = [44, 67, 86];
+const SKY_BLUE = [44, 67, 86];
 const BRONZE_RGB = [155, 123, 74];
-const BRONZE_LT  = [200, 149, 90];
-const CREAM_RGB  = [244, 239, 230];
+const BRONZE_LT = [200, 149, 90];
+const CREAM_RGB = [244, 239, 230];
 const CREAM_SOFT = [250, 247, 241];
-const MUTED_RGB  = [107, 98, 90];
+const MUTED_RGB = [107, 98, 90];
 const SUBTLE_RGB = [138, 129, 119];
-const LINE_RGB   = [229, 223, 213];
-const WHITE_RGB  = [255, 255, 255];
+const LINE_RGB = [229, 223, 213];
+const WHITE_RGB = [255, 255, 255];
 
-const CONTACT_BLOCK = {
-  emails: ["christophebisangwa@gmail.com", "chris@sicpcharity.org"],
-  urls:   ["https://dr-christophe-bisangwa.onrender.com", "www.sicpcharity.org"],
-  location: "East Africa · Beijing, China",
-  orcid: "0000-0003-3842-2961",
-  linkedin: "linkedin.com/in/dr-christophe-bisangwa-632613455",
-};
-
-/* ───────── Credentials — MPA replaced by MRDM ───────── */
-const CREDENTIALS_LINE =
-  "PhD · Development Studies (Sociology)    |    Master of Rural Development and Management    |    BA · Logistics Management";
-
-/* ───────── Master narrative — told once, tailored per profile ───────── */
-const MASTER_NARRATIVE =
-  "My path is not linear — and that is the point. A BA in Logistics taught me to see systems; a Master of Rural Development and Management taught me to see institutions; a PhD in Development Studies taught me to see people. Between each degree I spent years teaching myself the next frontier — Stata and NVivo for research, then Java, Node.js, React, SQL, and cloud deployment for digital systems. I do not wait for a curriculum to be handed to me. I diagnose a gap, build a learning plan, and ship. That is why a sociologist can also stand up a full-stack platform, why a logistics officer can also run a randomised survey, and why a CEO can still read a balance sheet and a pull request on the same morning. I absorb new systems quickly, adapt to any era of tooling, and stay relentlessly curious — because the problems I care about (supply chains, gender, food security, community health) will not wait for me to be comfortable.";
-
-/* ───────── Profiles — NO SICP in filenames ───────── */
-const PDF_PROFILES = {
-  cv: {
-    filename: "Dr_Christophe_Bisangwa_CV",
-    heading: "CURRICULUM VITAE",
-    tagline: "Scholar · Logistics Leader · Founder",
-    sections: ["profile", "whyMe", "experience", "education", "publications", "certifications", "skills", "languages"],
-    whyMeLead: "Scholar. Logistician. Founder. And a relentless self-taught technologist.",
-    whyMe: MASTER_NARRATIVE,
-  },
-  logistics: {
-    filename: "Dr_Christophe_Bisangwa_Resume_Logistics",
-    heading: "LOGISTICS & SUPPLY CHAIN RESUME",
-    tagline: "Cold-chain · Inventory · Multi-site operations",
-    sections: ["profile", "impact", "whyMe", "experience", "skills", "languages", "education"],
-    whyMeLead: "Practitioner first, theorist second — and a self-taught technologist throughout.",
-    whyMe:
-      "I came to logistics as a practitioner, not a theorist — then I went back and earned the theory. A BA in Logistics Management taught me the fundamentals of cold-chain, procurement, and inventory. Years in the field taught me what the textbooks leave out. A Master of Rural Development and Management taught me how institutions actually allocate resources, and a PhD in Development Studies taught me to measure impact with the rigour donors now demand. On top of that I have spent years self-teaching digital tools — spreadsheets to SQL to full-stack dashboards — because a supply chain is only as good as the data that describes it. I learn systems fast, adapt to whatever platform a partner already uses, and stay relentlessly curious. That combination is why I cut stock-outs by 40%, not just reorder them.",
-  },
-  academic: {
-    filename: "Dr_Christophe_Bisangwa_Resume_Academic",
-    heading: "ACADEMIC & COORDINATION RESUME",
-    tagline: "Research · Teaching · Programme Coordination",
-    sections: ["profile", "education", "whyMe", "publications", "experience", "certifications", "skills", "languages"],
-    whyMeLead: "Rigorous researcher. Programme coordinator. Lifelong learner.",
-    whyMe:
-      "A PhD trains you to ask better questions; it does not train you to deliver a programme on time. I have done both. My doctoral work in Development Studies at China Agricultural University sits on top of a Master of Rural Development and Management and a Bachelor's in Logistics Management — three lenses on the same problem: how institutions and communities actually work. Alongside research I have coordinated multi-site field operations, trained enumerators, judged academic competitions, and self-taught a modern research and digital toolkit (Stata, NVivo, React, Node, SQL) so that my analysis and my data systems keep pace with the questions I want to ask. I am a fast, relentless learner — and I bring that into every classroom, every supervision, and every coordination role.",
-  },
-  it: {
-    filename: "Dr_Christophe_Bisangwa_Resume_IT_FullStack",
-    heading: "IT & FULL-STACK RESUME",
-    tagline: "Full-stack · Personalised portfolio · Digital systems",
-    sections: ["profile", "whyMe", "stack", "experience", "projects", "education", "skills", "languages"],
-    whyMeLead: "How a sociologist ends up shipping full-stack code — and why it makes him a better builder.",
-    whyMe:
-      "You may be asking: how does a sociologist end up writing full-stack code? The honest answer is years of relentless, self-directed training. My formal degrees — a BA in Logistics Management, a Master of Rural Development and Management, and a PhD in Development Studies — taught me to see systems, institutions, and people. They did not teach me React. That came from late nights, side projects, and a refusal to be left behind by the era I am living in. I diagnose a gap in my toolkit, build a learning plan, and ship. I understand new systems quickly, adapt to unfamiliar stacks, and stay eager to learn — because the problems I care about (NGO operations, donor reporting, field logistics) deserve tools as modern as the questions they raise. This portfolio, the SICP Digital platform, and the cold-chain dashboard on the next pages are the receipts.",
-  },
-};
-
-/* ───────── Page frame ───────── */
 const drawPageFrame = (doc, w, h) => {
   doc.setFillColor(...SKY_BLUE);
   doc.rect(0, 0, w, 10, "F");
   doc.setFillColor(...CREAM_RGB);
   doc.rect(0, 10, 8, h - 10, "F");
   doc.rect(w - 8, 10, 8, h - 10, "F");
-
-  const band = [
-    [155, 123, 74],
-    [176, 110, 70],
-    [150, 95, 70],
-    [44, 67, 86],
-  ];
+  const band = [[155, 123, 74], [176, 110, 70], [150, 95, 70], [44, 67, 86]];
   const bh = 3;
   const sw = w / band.length;
   band.forEach((c, i) => {
@@ -254,33 +194,26 @@ const drawPageFrame = (doc, w, h) => {
   });
 };
 
-/* ───────── Section header — always resets colors ───────── */
 const drawSectionHeader = (doc, margin, y, w, num, title) => {
   doc.setFillColor(...SKY_BLUE);
   doc.setTextColor(...WHITE_RGB);
-
   const badgeX = margin + 8;
   const badgeY = y - 7;
   doc.roundedRect(badgeX, badgeY, 22, 14, 3, 3, "F");
-
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(...WHITE_RGB);
   doc.text(num, badgeX + 11, badgeY + 9, { align: "center" });
-
   doc.setTextColor(...SKY_BLUE);
   doc.setFont("times", "bold");
   doc.setFontSize(13);
   doc.text(title.toUpperCase(), badgeX + 32, y + 4);
-
   doc.setDrawColor(...LINE_RGB);
   doc.setLineWidth(0.5);
   doc.line(margin, y + 14, w - margin, y + 14);
-
   return y + 26;
 };
 
-/* ───────── Paragraph ───────── */
 const drawParagraph = (doc, margin, y, text, w, opts = {}) => {
   const { size = 9.5, color = MUTED_RGB, lineHeight = 14 } = opts;
   if (!text) return y;
@@ -292,7 +225,6 @@ const drawParagraph = (doc, margin, y, text, w, opts = {}) => {
   return y + lines.length * lineHeight;
 };
 
-/* ───────── Bullet list ───────── */
 const drawBulletList = (doc, margin, y, items, w, opts = {}) => {
   if (!Array.isArray(items)) return y;
   const { size = 9.2, lineHeight = 12.5 } = opts;
@@ -310,7 +242,6 @@ const drawBulletList = (doc, margin, y, items, w, opts = {}) => {
   return y;
 };
 
-/* ───────── Card wrapper ───────── */
 const openCard = (doc, margin, y, w, h, fill = CREAM_SOFT) => {
   doc.setFillColor(...fill);
   doc.roundedRect(margin, y, w - margin * 2, h, 6, 6, "F");
@@ -320,67 +251,54 @@ const openCard = (doc, margin, y, w, h, fill = CREAM_SOFT) => {
   return y + 14;
 };
 
-/* ───────── Experience ───────── */
 const drawExperienceBlock = (doc, margin, y, experiences, w) => {
   if (!Array.isArray(experiences)) return y;
   experiences.forEach((exp, idx) => {
     doc.setDrawColor(...BRONZE_RGB);
     doc.setLineWidth(0.6);
-    if (idx < experiences.length - 1) {
-      doc.line(margin + 4, y - 2, margin + 4, y + 64);
-    }
+    if (idx < experiences.length - 1) doc.line(margin + 4, y - 2, margin + 4, y + 64);
     doc.setFillColor(...BRONZE_LT);
     doc.circle(margin + 4, y + 2, 2.4, "F");
     doc.setFillColor(...SKY_BLUE);
     doc.circle(margin + 4, y + 2, 1.2, "F");
-
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10.5);
     doc.setTextColor(...SKY_BLUE);
     doc.text(exp.role || "", margin + 16, y);
-
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(...BRONZE_RGB);
     doc.text(exp.years || "", w - margin - 4, y, { align: "right" });
-
     y += 12;
     doc.setFont("helvetica", "italic");
     doc.setFontSize(9);
     doc.setTextColor(...MUTED_RGB);
     doc.text(`${exp.org || ""}${exp.place ? "  ·  " + exp.place : ""}`, margin + 16, y);
     y += 14;
-
     y = drawBulletList(doc, margin + 16, y, exp.bullets, w);
     y += 8;
   });
   return y;
 };
 
-/* ───────── Education — timeline dots ───────── */
 const drawEducationBlock = (doc, margin, y, education, w) => {
   if (!Array.isArray(education)) return y;
   education.forEach((edu, idx) => {
     doc.setDrawColor(...BRONZE_RGB);
     doc.setLineWidth(0.6);
-    if (idx < education.length - 1) {
-      doc.line(margin + 4, y - 2, margin + 4, y + 28);
-    }
+    if (idx < education.length - 1) doc.line(margin + 4, y - 2, margin + 4, y + 28);
     doc.setFillColor(...BRONZE_LT);
     doc.circle(margin + 4, y + 2, 2.4, "F");
     doc.setFillColor(...SKY_BLUE);
     doc.circle(margin + 4, y + 2, 1.2, "F");
-
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10.5);
     doc.setTextColor(...SKY_BLUE);
     doc.text(edu.degree || "", margin + 16, y);
-
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(...BRONZE_RGB);
     doc.text(edu.years || "", w - margin - 4, y, { align: "right" });
-
     y += 12;
     doc.setFont("helvetica", "italic");
     doc.setFontSize(9);
@@ -391,7 +309,6 @@ const drawEducationBlock = (doc, margin, y, education, w) => {
   return y;
 };
 
-/* ───────── Publications ───────── */
 const drawPublicationsBlock = (doc, margin, y, pubs, w) => {
   if (!Array.isArray(pubs)) return y;
   pubs.forEach((p) => {
@@ -399,13 +316,11 @@ const drawPublicationsBlock = (doc, margin, y, pubs, w) => {
     doc.setFontSize(9);
     doc.setTextColor(...BRONZE_RGB);
     doc.text(`[${p.year || ""}]`, margin + 4, y);
-
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...SKY_BLUE);
     const lines = doc.splitTextToSize(p.title || "", w - margin * 2 - 48);
     doc.text(lines, margin + 40, y);
     y += lines.length * 11;
-
     if (p.meta) {
       doc.setFont("helvetica", "italic");
       doc.setFontSize(8.5);
@@ -425,7 +340,6 @@ const drawPublicationsBlock = (doc, margin, y, pubs, w) => {
   return y;
 };
 
-/* ───────── Certifications ───────── */
 const drawCertsBlock = (doc, margin, y, certs, w) => {
   if (!Array.isArray(certs)) return y;
   certs.forEach((c) => {
@@ -441,7 +355,6 @@ const drawCertsBlock = (doc, margin, y, certs, w) => {
   return y;
 };
 
-/* ───────── Skills ───────── */
 const SKILL_CATEGORIES = [
   { label: "Logistics & Supply Chain", items: ["Cold-chain", "Inventory", "Multi-site ops", "Procurement"] },
   { label: "Research", items: ["Mixed methods", "Stata", "NVivo", "PAR / RRA", "LogFrame"] },
@@ -456,7 +369,6 @@ const drawSkillsGrid = (doc, margin, y, w) => {
     doc.setFontSize(8.5);
     doc.setTextColor(...SKY_BLUE);
     doc.text(cat.label.toUpperCase(), margin, y);
-
     let px = margin;
     let py = y + 12;
     doc.setFont("helvetica", "normal");
@@ -476,18 +388,16 @@ const drawSkillsGrid = (doc, margin, y, w) => {
       doc.text(item, px + 6, py);
       px += tw + 5;
     });
-
     y = py + 20;
   });
   return y + 4;
 };
 
-/* ───────── Languages — 5-dot scale ───────── */
 const LANGUAGES = [
-  { name: "English",     level: 4, label: "Fluent" },
-  { name: "French",      level: 4, label: "Fluent" },
+  { name: "English", level: 4, label: "Fluent" },
+  { name: "French", level: 4, label: "Fluent" },
   { name: "Kinyarwanda", level: 5, label: "Native" },
-  { name: "Kirundi",     level: 5, label: "Native" },
+  { name: "Kirundi", level: 5, label: "Native" },
 ];
 
 const drawLanguages = (doc, margin, y, w) => {
@@ -496,115 +406,82 @@ const drawLanguages = (doc, margin, y, w) => {
     doc.setFontSize(9.5);
     doc.setTextColor(...SKY_BLUE);
     doc.text(lang.name, margin + 4, y);
-
     const dotStartX = margin + 130;
     const dotSpacing = 15;
     for (let i = 0; i < 5; i++) {
       doc.setFillColor(...(i < lang.level ? BRONZE_RGB : LINE_RGB));
       doc.circle(dotStartX + i * dotSpacing, y - 3, 3.2, "F");
     }
-
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...BRONZE_RGB);
     doc.text(lang.label, w - margin - 4, y, { align: "right" });
-
     y += 22;
   });
   return y;
 };
 
-/* ───────── Why me ───────── */
 const drawWhyMe = (doc, margin, y, w, lead, text) => {
   const bodySize = 9;
   const lineH = 13;
   const usable = w - margin * 2 - 36;
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(bodySize);
   const lines = doc.splitTextToSize(text, usable);
-
   doc.setFont("times", "bolditalic");
   doc.setFontSize(11);
   const leadLines = doc.splitTextToSize(lead, usable);
   const leadH = leadLines.length * 12;
-
   const h = 24 + leadH + 8 + lines.length * lineH + 18;
-
   openCard(doc, margin, y, w, h, CREAM_RGB);
   doc.setFillColor(...BRONZE_RGB);
   doc.rect(margin, y, 3, h, "F");
-
   doc.setFont("times", "bolditalic");
   doc.setFontSize(11);
   doc.setTextColor(...SKY_BLUE);
   doc.text(leadLines, margin + 18, y + 22);
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(bodySize);
   doc.setTextColor(...MUTED_RGB);
   doc.text(lines, margin + 18, y + 22 + leadH + 8);
-
   return y + h + 14;
 };
 
-/* ───────── URL soft-break ───────── */
 const breakUrl = (url) => url.replace(/([/._·-])/g, "$1\u200B");
 
-/* ───────── Contact strip — 2×2, no truncation ───────── */
-/* ───────── Contact strip — 2×2 grid, stacked items, pill-style font ───────── */
 const drawContactStrip = (doc, margin, y, w) => {
-  
-  // Each column now carries an ARRAY of items — rendered one per line
   const cols = [
-    { label: "EMAIL",    items: CONTACT_BLOCK.emails },
-    { label: "WEBSITE",  items: CONTACT_BLOCK.urls },
-    { label: "ORCID",    items: [CONTACT_BLOCK.orcid] },
+    { label: "EMAIL", items: CONTACT_BLOCK.emails },
+    { label: "WEBSITE", items: CONTACT_BLOCK.urls },
+    { label: "ORCID", items: [CONTACT_BLOCK.orcid] },
     { label: "LINKEDIN", items: [CONTACT_BLOCK.linkedin] },
   ];
-
   const colW = (w - margin * 2) / 2;
   const labelSize = 6.8;
-  const itemSize = 7.2;      // ← same feel as skill pills
-  const itemLineH = 9.5;     // line height inside a stacked item
-  const itemGap = 4;         // vertical gap between stacked items
-  const rowPadTop = 14;      // space from label baseline to first item
-
-  // ── Measure each column: how many rendered lines does it need? ──
+  const itemSize = 7.2;
+  const itemLineH = 9.5;
+  const itemGap = 4;
+  const rowPadTop = 14;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(itemSize);
-
   const measured = cols.map((c) => {
-    const itemLines = c.items.map((it) =>
-      doc.splitTextToSize(breakUrl(it), colW - 12)
-    );
+    const itemLines = c.items.map((it) => doc.splitTextToSize(breakUrl(it), colW - 12));
     const totalLines = itemLines.reduce((n, l) => n + l.length, 0);
-    const height =
-      rowPadTop +
-      totalLines * itemLineH +
-      (c.items.length - 1) * itemGap;
+    const height = rowPadTop + totalLines * itemLineH + (c.items.length - 1) * itemGap;
     return { ...c, itemLines, height };
   });
-
-  // Row 1 = EMAIL + WEBSITE, Row 2 = ORCID + LINKEDIN
   const row1H = Math.max(measured[0].height, measured[1].height);
   const row2H = Math.max(measured[2].height, measured[3].height);
-
   const rowStarts = [y, y + row1H + 10];
-
   measured.forEach((c, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
     const x = margin + col * colW;
     const rowY = rowStarts[row];
-
-    // Label
     doc.setFont("helvetica", "bold");
     doc.setFontSize(labelSize);
     doc.setTextColor(...BRONZE_RGB);
     doc.text(c.label, x, rowY);
-
-    // Stacked items — pill-style
     let cursorY = rowY + rowPadTop;
     c.items.forEach((item, idx) => {
       const lines = c.itemLines[idx];
@@ -615,45 +492,37 @@ const drawContactStrip = (doc, margin, y, w) => {
       cursorY += lines.length * itemLineH + itemGap;
     });
   });
-
   return y + row1H + 10 + row2H + 8;
 };
-/* ───────── At-a-glance ───────── */
+
 const drawAtAGlance = (doc, margin, y, w) => {
   const stats = [
     { num: "10+", label: "Years across sectors" },
-    { num: "4",   label: "Degree tracks" },
-    { num: "4",   label: "Languages spoken" },
+    { num: "4", label: "Degree tracks" },
+    { num: "4", label: "Languages spoken" },
   ];
   const colW = (w - margin * 2) / 3;
-
   doc.setFillColor(...CREAM_RGB);
   doc.roundedRect(margin, y, w - margin * 2, 40, 6, 6, "F");
   doc.setDrawColor(...LINE_RGB);
   doc.setLineWidth(0.4);
   doc.roundedRect(margin, y, w - margin * 2, 40, 6, 6, "S");
-
   stats.forEach((s, i) => {
     const cx = margin + colW * i + colW / 2;
-
     doc.setFont("times", "bold");
     doc.setFontSize(16);
     doc.setTextColor(...SKY_BLUE);
     doc.text(s.num, cx, y + 18, { align: "center" });
-
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(...MUTED_RGB);
     doc.text(s.label.toUpperCase(), cx, y + 30, { align: "center" });
   });
-
   return y + 52;
 };
 
-/* ───────── Signature card — WHITE bg, two columns ───────── */
 const drawSignatureCard = (doc, margin, y, w, sigC, dateStr, email) => {
   const cardH = 120;
-
   doc.setFillColor(...WHITE_RGB);
   doc.roundedRect(margin, y, w - margin * 2, cardH, 6, 6, "F");
   doc.setDrawColor(...BRONZE_RGB);
@@ -661,81 +530,59 @@ const drawSignatureCard = (doc, margin, y, w, sigC, dateStr, email) => {
   doc.roundedRect(margin, y, w - margin * 2, cardH, 6, 6, "S");
   doc.setFillColor(...BRONZE_RGB);
   doc.rect(margin, y, 3, cardH, "F");
-
   const leftX = margin + 26;
   const rightX = w - margin - 26;
-
   if (sigC) {
-    try {
-      doc.addImage(sigC, getPdfImageFormat(sigC), leftX, y + 12, 120, 34);
-    } catch {}
+    try { doc.addImage(sigC, getPdfImageFormat(sigC), leftX, y + 12, 120, 34); } catch {}
   }
   doc.setDrawColor(...SKY_BLUE);
   doc.setLineWidth(0.9);
   doc.line(leftX, y + 52, leftX + 130, y + 52);
-
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(...SKY_BLUE);
   doc.text("Dr. BISANGWA Christophe, PhD", leftX, y + 68);
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.6);
   doc.setTextColor(...MUTED_RGB);
   doc.text("PhD · Development Studies (Sociology)", leftX, y + 82);
   doc.text("MRDM · BA · Logistics Management", leftX, y + 94);
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.4);
   doc.setTextColor(...SUBTLE_RGB);
   doc.text("Issued", rightX, y + 30, { align: "right" });
-
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.4);
   doc.setTextColor(...SKY_BLUE);
   doc.text(dateStr, rightX, y + 44, { align: "right" });
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.4);
   doc.setTextColor(...MUTED_RGB);
   doc.text(email, rightX, y + 82, { align: "right" });
-
   return y + cardH + 14;
 };
 
-/* ═════════════════════════════════════════════════════════════
-   MAIN RESUME BUILDER
-   ═════════════════════════════════════════════════════════════ */
 const buildResumePdf = async (profileKey, data) => {
   const profile = PDF_PROFILES[profileKey];
   if (!profile) throw new Error(`Unknown profile: ${profileKey}`);
-
-  /* Education — hard-coded, includes MRDM with correct years */
   const education = [
-    { degree: "PhD — Development Studies (Sociology)",       school: "China Agricultural University, Beijing", years: "2022 — 2026 (July)" },
-    { degree: "Master of Rural Development and Management",  school: "China Agricultural University, Beijing", years: "2020 — 2022" },
-    { degree: "Bachelor of Logistics Management",            school: "Mount Kenya University, Kenya",          years: "2013 — 2016" },
+    { degree: "PhD — Development Studies (Sociology)", school: "China Agricultural University, Beijing", years: "2022 — 2026 (July)" },
+    { degree: "Master of Rural Development and Management", school: "China Agricultural University, Beijing", years: "2020 — 2022" },
+    { degree: "Bachelor of Logistics Management", school: "Mount Kenya University, Kenya", years: "2013 — 2016" },
   ];
-
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
-  const w = doc.internal.pageSize.getWidth();   // ~595
-  const h = doc.internal.pageSize.getHeight();  // ~842
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
   const margin = 44;
-
   const [ceoImg, sigC] = await Promise.all([
     loadImageAsDataUrl(CEO),
     loadImageAsDataUrl(Signature),
   ]);
-
   const circularCEO = await makeCircularImage(ceoImg, 320);
-
   drawPageFrame(doc, w, h);
-
-  /* ── Header ── */
   const avatarCx = margin + 44;
   const avatarCy = 78;
   const avatarR = 40;
-
   if (circularCEO) {
     doc.addImage(circularCEO, "PNG", avatarCx - avatarR, avatarCy - avatarR, avatarR * 2, avatarR * 2);
   }
@@ -745,36 +592,28 @@ const buildResumePdf = async (profileKey, data) => {
   doc.setDrawColor(...BRONZE_LT);
   doc.setLineWidth(0.6);
   doc.circle(avatarCx, avatarCy, avatarR + 6, "S");
-
   const textX = margin + 108;
   doc.setFont("times", "bold");
   doc.setFontSize(23);
   doc.setTextColor(...SKY_BLUE);
   doc.text("Dr. Christophe Bisangwa", textX, 60);
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...BRONZE_RGB);
   const credLines = doc.splitTextToSize(CREDENTIALS_LINE, w - textX - margin);
   doc.text(credLines, textX, 78);
-
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(...SKY_BLUE);
   doc.text(profile.heading, textX, 78 + credLines.length * 11 + 12);
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED_RGB);
   doc.text(profile.tagline, textX, 78 + credLines.length * 11 + 26);
-
   let y = 148;
-
   y = drawContactStrip(doc, margin, y, w);
   y = drawAtAGlance(doc, margin, y, w);
   y += 20;
-
-  /* ── Section renderer ── */
   const ensureSpace = (needed) => {
     if (y + needed > h - 130) {
       doc.addPage();
@@ -782,26 +621,22 @@ const buildResumePdf = async (profileKey, data) => {
       y = 60;
     }
   };
-
   let secNum = 1;
   const nextNum = () => String(secNum++).padStart(2, "0");
-
   const renderSection = (key) => {
     switch (key) {
-      case "profile": {
+      case "profile":
         ensureSpace(120);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Profile");
         y = drawParagraph(doc, margin, y, data.profile, w, { size: 9.6, lineHeight: 14.5 });
         y += 16;
         break;
-      }
-      case "whyMe": {
+      case "whyMe":
         ensureSpace(180);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Why Me");
         y = drawWhyMe(doc, margin, y, w, profile.whyMeLead, profile.whyMe);
         break;
-      }
-      case "impact": {
+      case "impact":
         ensureSpace(80);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Selected Impact");
         y = drawBulletList(doc, margin, y, [
@@ -812,8 +647,7 @@ const buildResumePdf = async (profileKey, data) => {
         ], w);
         y += 14;
         break;
-      }
-      case "stack": {
+      case "stack":
         ensureSpace(90);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Technology Stack");
         y = drawBulletList(doc, margin, y, [
@@ -821,182 +655,599 @@ const buildResumePdf = async (profileKey, data) => {
           "Backend: Node.js, Express, Java (Spring), REST APIs, JWT auth.",
           "Data: SQL (PostgreSQL, MySQL), Stata, NVivo, MongoDB basics.",
           "DevOps / tools: Git, GitHub, Vite, npm, Figma, deployment to Render.",
-          "Design: Personalised portfolio design, editorial UI systems, accessibility.",
         ], w);
         y += 14;
         break;
-      }
-      case "experience": {
+      case "experience":
         ensureSpace(160);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Professional Experience");
         y = drawExperienceBlock(doc, margin, y, data.experience, w);
         y += 8;
         break;
-      }
-      case "projects": {
+      case "projects":
         ensureSpace(90);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Selected Projects");
         y = drawBulletList(doc, margin, y, [
-          "SICP Digital — full-stack platform (React + Node + PostgreSQL) for NGO operations, donor reporting, and volunteer onboarding.",
+          "SICP Digital — full-stack platform for NGO operations, donor reporting, and volunteer onboarding.",
           "Personalised portfolio builder — modular React system with light/dark theme tokens and PDF generation.",
           "Logistics IT — inventory + cold-chain tracking dashboard used across 5 field sites.",
-          "Academic research tooling — Stata scripts + NVivo workflows for mixed-methods longitudinal studies.",
+          "Academic research tooling — Stata scripts + NVivo workflows for mixed-methods studies.",
         ], w);
         y += 14;
         break;
-      }
-      case "education": {
+      case "education":
         ensureSpace(160);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Education");
         y = drawEducationBlock(doc, margin, y, education, w);
         y += 6;
         break;
-      }
-      case "publications": {
+      case "publications":
         ensureSpace(120);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Selected Publications");
         y = drawPublicationsBlock(doc, margin, y, data.publications, w);
         y += 8;
         break;
-      }
-      case "certifications": {
+      case "certifications":
         ensureSpace(100);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Certifications & Trainings");
         y = drawCertsBlock(doc, margin, y, data.certifications, w);
         y += 10;
         break;
-      }
-      case "skills": {
+      case "skills":
         ensureSpace(160);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Skills");
         y = drawSkillsGrid(doc, margin, y, w);
         y += 6;
         break;
-      }
-      case "languages": {
+      case "languages":
         ensureSpace(140);
         y = drawSectionHeader(doc, margin, y, w, nextNum(), "Languages");
         y = drawLanguages(doc, margin, y, w);
         y += 6;
         break;
-      }
       default:
         break;
     }
   };
-
   profile.sections.forEach(renderSection);
-
-  /* ── Signature card ── */
   const SIG_CARD_H = 120;
   const FOOTER_BUFFER = 50;
-
   let sigY = y + 16;
   if (sigY + SIG_CARD_H > h - FOOTER_BUFFER) {
     doc.addPage();
     drawPageFrame(doc, w, h);
     sigY = 60;
   }
-
-  const dateStr = new Date().toLocaleDateString("en-US", {
-    year: "numeric", month: "long", day: "numeric",
-  });
-
-  drawSignatureCard(
-    doc,
-    margin,
-    sigY,
-    w,
-    sigC,
-    dateStr,
-    CONTACT_BLOCK.emails[1]
-  );
-
-  /* ── Footer note ── */
+  const dateStr = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  drawSignatureCard(doc, margin, sigY, w, sigC, dateStr, CONTACT_BLOCK.emails[1]);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(...SUBTLE_RGB);
-  doc.text(
-    `${CONTACT_BLOCK.urls[1]}  ·  ${CONTACT_BLOCK.emails[1]}`,
-    w / 2, h - 14, { align: "center" }
-  );
-
+  doc.text(`${CONTACT_BLOCK.urls[1]}  ·  ${CONTACT_BLOCK.emails[1]}`, w / 2, h - 14, { align: "center" });
   doc.save(`${profile.filename}.pdf`);
 };
 
-/* ───────── UI primitives ───────── */
-const SectionMark = ({ n, label }) => (
-  <div style={{ display: "inline-flex", alignItems: "center", gap: 14, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.28em", marginBottom: 22 }}>
-    <span style={{ color: "var(--accent-1)" }}>{n}</span>
-    <span style={{ width: 40, height: 1, background: "var(--border-strong)" }} />
-    <span style={{ color: "var(--text-subtle)" }}>{label}</span>
+/* ═════════════════════════════════════════════════════════════
+   UI PRIMITIVES
+   ═════════════════════════════════════════════════════════════ */
+const EASE = [0.22, 1, 0.36, 1];
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+};
+
+const stagger = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.08, delayChildren: 0.04 } },
+};
+
+const useCountUp = (target, start, duration = 1600) => {
+  const [value, setValue] = useState(0);
+  const rafRef = useRef(null);
+  useEffect(() => {
+    if (!start) return;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setValue(target);
+      return;
+    }
+    let startTime = null;
+    const step = (t) => {
+      if (startTime === null) startTime = t;
+      const p = Math.min((t - startTime) / duration, 1);
+      setValue(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [target, start, duration]);
+  return value;
+};
+
+const formatCompact = (value, target) => {
+  if (target >= 1_000_000) return (value / 1_000_000).toFixed(1) + "M";
+  if (target >= 10_000) return Math.round(value / 1000) + "K";
+  if (target >= 1_000) return (value / 1000).toFixed(1) + "K";
+  return Math.round(value).toString();
+};
+
+const Counter = ({ target, start, suffix = "" }) => {
+  const value = useCountUp(target, start);
+  return <>{formatCompact(value, target)}{suffix}</>;
+};
+
+const SectionMark = ({ n, label, dark = false }) => (
+  <div
+    style={{
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 14,
+      fontSize: 10,
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: "0.28em",
+      color: dark ? "rgba(248,245,240,0.55)" : "var(--text-subtle)",
+    }}
+  >
+    <span style={{ color: dark ? "#E8C79A" : "var(--accent-1)" }}>{n}</span>
+    <span
+      style={{
+        width: 40,
+        height: 1,
+        background: dark ? "rgba(248,245,240,0.25)" : "var(--border-strong)",
+      }}
+    />
+    <span>{label}</span>
   </div>
 );
 
-/* ───────── TiltCard — ORIGINAL sensitivity (-8 / 8) ───────── */
-const usePrefersReducedMotion = () => {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduce(mq.matches);
-    update();
-    mq.addEventListener?.("change", update);
-    return () => mq.removeEventListener?.("change", update);
-  }, []);
-  return reduce;
-};
-
-const TiltCard = ({ children, className, style }) => {
-  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glow: false });
-  const cardRef = useRef(null);
-  const reduce = usePrefersReducedMotion();
-
-  const handleMouseMove = (e) => {
-    if (reduce || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -8;
-    const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 8;
-    setTilt({ rotateX, rotateY, glow: true });
-  };
-
-  const handleMouseLeave = () => setTilt({ rotateX: 0, rotateY: 0, glow: false });
-
-  return (
-    <div
-      ref={cardRef}
-      className={className}
+const OrnamentalDivider = ({ title }) => (
+  <div
+    style={{
+      display: "flex",
+      alignItems: "center",
+      gap: 20,
+      margin: "72px 0 56px",
+    }}
+  >
+    <span
       style={{
-        ...(style || {}),
-        transform: `perspective(900px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
-        transition: tilt.glow ? "transform 0.15s ease-out" : "transform 0.5s ease, box-shadow 0.4s ease, border-color 0.3s ease",
-        boxShadow: tilt.glow ? "0 0 50px var(--accent-glow), 0 0 100px var(--accent-glow-2)" : undefined,
-        willChange: tilt.glow ? "transform" : "auto",
+        flex: 1,
+        height: 1,
+        background: "linear-gradient(to right, transparent, var(--border-subtle))",
       }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
-      {children}
+    />
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <span style={{ width: 4, height: 4, background: "var(--accent-2)", transform: "rotate(45deg)" }} />
+      <span style={{ width: 24, height: 1, background: "var(--accent-2)" }} />
+      <h2
+        className="font-display"
+        style={{
+          fontSize: "1.25rem",
+          fontWeight: 600,
+          letterSpacing: "-0.02em",
+          color: "var(--text-primary)",
+          whiteSpace: "nowrap",
+          margin: 0,
+        }}
+      >
+        {title}
+      </h2>
+      <span style={{ width: 24, height: 1, background: "var(--accent-2)" }} />
+      <span style={{ width: 4, height: 4, background: "var(--accent-2)", transform: "rotate(45deg)" }} />
     </div>
-  );
-};
+    <span
+      style={{
+        flex: 1,
+        height: 1,
+        background: "linear-gradient(to left, transparent, var(--border-subtle))",
+      }}
+    />
+  </div>
+);
 
-const useTypewriter = (text, speed = 22, enabled = true) => {
-  const [display, setDisplay] = useState(enabled ? "" : text);
-  useEffect(() => {
-    if (!enabled) { setDisplay(text); return; }
-    let i = 0;
-    setDisplay("");
-    const interval = setInterval(() => {
-      setDisplay(text.slice(0, i + 1));
-      i++;
-      if (i >= text.length) clearInterval(interval);
-    }, speed);
-    return () => clearInterval(interval);
-  }, [text, speed, enabled]);
-  return display;
-};
+const SectionIntro = ({ n, label, title, highlight, subtitle }) => (
+  <motion.div
+    variants={stagger}
+    initial="hidden"
+    whileInView="show"
+    viewport={{ once: true, margin: "-80px" }}
+    style={{ margin: "0 auto 48px", maxWidth: 720 }}
+  >
+    <motion.div variants={fadeUp}>
+      <SectionMark n={n} label={label} />
+    </motion.div>
+    <motion.h2
+      variants={fadeUp}
+      className="font-display"
+      style={{
+        marginTop: 24,
+        fontSize: "clamp(2rem, 4vw, 2.5rem)",
+        fontWeight: 600,
+        lineHeight: 1.05,
+        letterSpacing: "-0.03em",
+        color: "var(--text-primary)",
+      }}
+    >
+      {title}{" "}
+      {highlight && (
+        <span style={{ fontStyle: "italic", color: "var(--accent-1)" }}>{highlight}</span>
+      )}
+    </motion.h2>
+    {subtitle && (
+      <motion.p
+        variants={fadeUp}
+        style={{
+          marginTop: 24,
+          maxWidth: 560,
+          fontSize: 16,
+          lineHeight: 1.75,
+          color: "var(--text-muted)",
+        }}
+      >
+        {subtitle}
+      </motion.p>
+    )}
+  </motion.div>
+);
+
+const PaperPanel = ({ children, className = "", rules = true, style = {} }) => (
+  <div
+    className={`relative isolate overflow-hidden ${className}`}
+    style={{
+      background: "var(--bg-card)",
+      borderTop: rules ? "2px solid var(--accent-1)" : undefined,
+      borderBottom: rules ? "2px solid var(--accent-2)" : undefined,
+      ...style,
+    }}
+  >
+    <div
+      aria-hidden
+      style={{
+        position: "absolute",
+        inset: 0,
+        opacity: 0.045,
+        mixBlendMode: "multiply",
+        backgroundImage: PAPER_GRAIN,
+        pointerEvents: "none",
+      }}
+    />
+    {children}
+  </div>
+);
+
+const DiamondOrnament = ({ side = "top", color = "var(--accent-2)" }) => (
+  <span
+    aria-hidden
+    style={{
+      position: "absolute",
+      left: "50%",
+      top: side === "top" ? 0 : "auto",
+      bottom: side === "bottom" ? 0 : "auto",
+      transform: `translate(-50%, ${side === "top" ? "-50%" : "50%"})`,
+      zIndex: 2,
+      width: 16,
+      height: 16,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      pointerEvents: "none",
+    }}
+  >
+    <span
+      style={{
+        width: 6,
+        height: 6,
+        background: color,
+        transform: "rotate(45deg)",
+        boxShadow: "0 0 0 3px var(--bg-card)",
+      }}
+    />
+  </span>
+);
+
+/* ═════════════════════════════════════════════════════════════
+   IMPACT RAIL — clean, aligned, no overlap
+   ═════════════════════════════════════════════════════════════ */
+const ImpactRail = ({ items, start }) => (
+  <div style={{ position: "relative", marginTop: 56 }}>
+    {/* Desktop rail */}
+    <div style={{ position: "relative", display: "none" }} className="impact-desktop">
+      <style>{`
+        @media (min-width: 900px) {
+          .impact-desktop { display: block !important; }
+          .impact-mobile { display: none !important; }
+        }
+      `}</style>
+
+      {/* The horizontal line */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 34,
+          height: 1,
+          background:
+            "linear-gradient(to right, transparent, var(--border-subtle) 8%, var(--border-subtle) 92%, transparent)",
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
+          display: "grid",
+          gridTemplateColumns: `repeat(${items.length}, 1fr)`,
+          gap: 32,
+        }}
+      >
+        {items.map((item, i) => (
+          <motion.div
+            key={item.label}
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.1 }}
+            style={{ position: "relative", textAlign: "center" }}
+          >
+            {/* Node */}
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <span
+                style={{
+                  position: "relative",
+                  zIndex: 10,
+                  width: 68,
+                  height: 68,
+                  borderRadius: "50%",
+                  background: "var(--bg-card)",
+                  boxShadow:
+                    "0 0 0 1px var(--border-subtle), 0 18px 40px -18px rgba(21,19,17,0.35)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <span
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: "50%",
+                    background: "var(--accent-1)",
+                    color: "#F8F5F0",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 18,
+                  }}
+                >
+                  <item.icon />
+                </span>
+              </span>
+            </div>
+
+            {/* Label */}
+            <p
+              className="font-display"
+              style={{
+                marginTop: 20,
+                fontSize: "1.05rem",
+                fontWeight: 600,
+                lineHeight: 1.3,
+                color: "var(--text-primary)",
+              }}
+            >
+              {item.label}
+            </p>
+            <p
+              style={{
+                marginTop: 4,
+                fontSize: 10,
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.2em",
+                color: "var(--accent-2)",
+              }}
+            >
+              {item.kicker}
+            </p>
+
+            {/* Connector */}
+            <div
+              style={{
+                margin: "16px auto 0",
+                width: 1,
+                height: 28,
+                background: "var(--border-subtle)",
+              }}
+            />
+            <div
+              style={{
+                margin: "0 auto 16px",
+                width: 4,
+                height: 4,
+                background: "var(--accent-2)",
+                transform: "rotate(45deg)",
+              }}
+            />
+
+            {/* Stats */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 16,
+                borderTop: "1px solid var(--border-subtle)",
+                paddingTop: 20,
+              }}
+            >
+              {item.stats.map((s) => (
+                <div key={s.label}>
+                  <div
+                    className="font-display"
+                    style={{
+                      fontSize: "1.75rem",
+                      fontWeight: 600,
+                      lineHeight: 1,
+                      letterSpacing: "-0.02em",
+                      color: "var(--accent-1)",
+                    }}
+                  >
+                    <Counter target={s.target} start={start} suffix={s.suffix} />
+                  </div>
+                  <p
+                    style={{
+                      marginTop: 8,
+                      fontSize: 11,
+                      lineHeight: 1.4,
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    {s.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+
+    {/* Mobile rail */}
+    <div className="impact-mobile" style={{ position: "relative" }}>
+      <style>{`
+        @media (min-width: 900px) {
+          .impact-mobile { display: none !important; }
+        }
+      `}</style>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 33,
+          top: 16,
+          bottom: 16,
+          width: 1,
+          background: "var(--border-subtle)",
+        }}
+      />
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        {items.map((item, i) => (
+          <motion.div
+            key={item.label}
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.08 }}
+            style={{ display: "flex", gap: 20, position: "relative" }}
+          >
+            <span
+              style={{
+                position: "relative",
+                zIndex: 10,
+                width: 68,
+                height: 68,
+                flexShrink: 0,
+                borderRadius: "50%",
+                background: "var(--bg-card)",
+                boxShadow:
+                  "0 0 0 1px var(--border-subtle), 0 14px 30px -14px rgba(21,19,17,0.35)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <span
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: "50%",
+                  background: "var(--accent-1)",
+                  color: "#F8F5F0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 18,
+                }}
+              >
+                <item.icon />
+              </span>
+            </span>
+
+            <div style={{ flex: 1, minWidth: 0, paddingBottom: 8 }}>
+              <p
+                className="font-display"
+                style={{
+                  fontSize: "1.1rem",
+                  fontWeight: 600,
+                  lineHeight: 1.3,
+                  color: "var(--text-primary)",
+                }}
+              >
+                {item.label}
+              </p>
+              <p
+                style={{
+                  marginTop: 4,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.2em",
+                  color: "var(--accent-2)",
+                }}
+              >
+                {item.kicker}
+              </p>
+
+              <div
+                style={{
+                  marginTop: 16,
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 16,
+                  borderTop: "1px solid var(--border-subtle)",
+                  paddingTop: 16,
+                }}
+              >
+                {item.stats.map((s) => (
+                  <div key={s.label}>
+                    <div
+                      className="font-display"
+                      style={{
+                        fontSize: "1.5rem",
+                        fontWeight: 600,
+                        lineHeight: 1,
+                        letterSpacing: "-0.02em",
+                        color: "var(--accent-1)",
+                      }}
+                    >
+                      <Counter target={s.target} start={start} suffix={s.suffix} />
+                    </div>
+                    <p
+                      style={{
+                        marginTop: 6,
+                        fontSize: 11,
+                        lineHeight: 1.4,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {s.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
 
 /* ═════════════════════════════════════════════════════════════
    MAIN PAGE
@@ -1010,12 +1261,16 @@ export default function Portfolio() {
   });
 
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [showResumeMenu, setShowResumeMenu] = useState(false);
   const [buildingPdf, setBuildingPdf] = useState(null);
-  const reduce = usePrefersReducedMotion();
-  const observerRef = useRef(null);
+  const [statsVisible, setStatsVisible] = useState(false);
+  const [passcodeOpen, setPasscodeOpen] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [passcodeError, setPasscodeError] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const statsRef = useRef(null);
+  const reduceMotion = useReducedMotion();
 
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
   const [isLoading, setIsLoading] = useState(false);
@@ -1039,28 +1294,32 @@ export default function Portfolio() {
   }, []);
 
   useEffect(() => {
-    const opts = { threshold: 0.15, rootMargin: "0px 0px -40px 0px" };
-    observerRef.current = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
+    const el = statsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
         if (e.isIntersecting) {
-          const el = e.target;
-          el.style.animation = "none";
-          void el.offsetHeight;
-          el.style.animation = "";
+          setStatsVisible(true);
+          io.disconnect();
         }
-      });
-    }, opts);
-    document.querySelectorAll('[class*="anim-"]').forEach((el) => observerRef.current.observe(el));
-    return () => observerRef.current?.disconnect();
+      },
+      { threshold: 0.15 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
-  const handleLinkClick = () => setMobileOpen(false);
-  const handleSmoothScroll = (e, id) => {
-    e.preventDefault();
-    const t = document.querySelector(id);
-    if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    handleLinkClick();
-  };
+  useEffect(() => {
+    if (!passcodeOpen) return;
+    const onKey = (e) => e.key === "Escape" && closePasscode();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [passcodeOpen]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -1072,14 +1331,16 @@ export default function Portfolio() {
     if (isLoading) return;
     setIsLoading(true);
     try {
-      await postContactMessage(formData);
+      await api.post(CONTACT_PATH, formData, { timeout: 60000 });
       toast.success("Thank you! I'll get back to you within 24 hours.");
       setFormData({ name: "", email: "", subject: "", message: "" });
     } catch (err) {
-      toast.info(
-        err?.message ||
-          "Server route unavailable — an email draft has been opened for you."
+      const subject = encodeURIComponent(`[Portfolio] ${formData.subject}`);
+      const body = encodeURIComponent(
+        `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`
       );
+      window.location.href = `mailto:${CONTACT_BLOCK.emails[0]},${CONTACT_BLOCK.emails[1]}?subject=${subject}&body=${body}`;
+      toast.info("Server route unavailable — an email draft has been opened for you.");
     } finally {
       setIsLoading(false);
     }
@@ -1090,11 +1351,6 @@ export default function Portfolio() {
     const docH = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     return docH > 0 ? (scrollY / docH) * 100 : 0;
   })();
-
-  const heroSubtitle =
-    "Interdisciplinary scholar and logistics professional. PhD in Development Studies (Sociology), Bachelor's in Logistics Management. I turn complex supply chains and data into measurable community impact across East Africa.";
-
-  const typedSubtitle = useTypewriter(heroSubtitle, 22, !reduce);
 
   /* ─── DATA ─── */
   const services = [
@@ -1144,7 +1400,65 @@ export default function Portfolio() {
   const PROFILE_TEXT =
     "Scholar-practitioner with a PhD in Development Studies (Sociology) and a Bachelor's in Logistics Management. Currently CEO of SICP, leading a 15+ person team and a 1,500+ household programme across East Africa. Combines rigorous mixed-methods research with hands-on logistics, finance, and technology operations — comfortable from cold-chain design through donor reporting and full-stack digital systems.";
 
+  const statRail = [
+    {
+      label: "Supply Chain",
+      kicker: "Practice 01",
+      icon: FaTruck,
+      stats: [
+        { target: 40, suffix: "%", label: "Stock-out reduction" },
+        { target: 20, suffix: "%", label: "Admin overhead cut" },
+      ],
+    },
+    {
+      label: "Research & Impact",
+      kicker: "Practice 02",
+      icon: FaChartBar,
+      stats: [
+        { target: 1500, suffix: "+", label: "Households reached" },
+        { target: 98, suffix: "%", label: "Data completeness" },
+      ],
+    },
+    {
+      label: "Leadership",
+      kicker: "Practice 03",
+      icon: FaGlobe,
+      stats: [
+        { target: 15, suffix: "+", label: "Team members led" },
+        { target: 5, suffix: "", label: "Countries of work" },
+      ],
+    },
+  ];
+
+  const openPasscode = () => {
+    setPasscode("");
+    setPasscodeError("");
+    setPasscodeOpen(true);
+    setShowResumeMenu(false);
+  };
+
+  const closePasscode = () => {
+    setPasscodeOpen(false);
+    setPasscode("");
+    setPasscodeError("");
+  };
+
+  const submitPasscode = (e) => {
+    e.preventDefault();
+    if (passcode.trim() === CV_PASSCODE) {
+      setUnlocked(true);
+      setPasscodeError("");
+      toast.success("Unlocked. Choose the CV that fits your review.");
+    } else {
+      setPasscodeError("Incorrect passcode. Please try again.");
+    }
+  };
+
   const handleDownloadResume = async (key) => {
+    if (!unlocked) {
+      openPasscode();
+      return;
+    }
     try {
       setBuildingPdf(key);
       setShowResumeMenu(false);
@@ -1175,817 +1489,1977 @@ export default function Portfolio() {
           font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
           color: var(--text-primary); line-height:1.6;
           overflow-x:hidden; min-height:100vh; position:relative;
-          background: var(--hero-radial), var(--bg-deep);
+          background: var(--bg-deep);
           transition: background 0.5s ease, color 0.3s ease;
           -webkit-font-smoothing: antialiased;
         }
         .page-wrapper::before {
           content:''; position:fixed; inset:0; pointer-events:none;
-          opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
-          background-image: ${PAPER_GRAIN}; z-index:0; transition: opacity 0.5s ease;
+          opacity: 0.04; mix-blend-mode: multiply;
+          background-image: ${PAPER_GRAIN}; z-index:0;
         }
+        .page-wrapper[data-theme="dark"]::before { mix-blend-mode: screen; }
         .page-wrapper * { margin:0; padding:0; box-sizing:border-box; }
         ::-webkit-scrollbar { width:8px; }
         ::-webkit-scrollbar-track { background: var(--bg-deep); }
         ::-webkit-scrollbar-thumb { background: var(--accent-2); border-radius:10px; }
         ::selection { background: var(--accent-3); color:#151311; }
 
-        .starfield {
-          position: fixed; inset:0; pointer-events:none; z-index:0;
-          opacity: var(--star-opacity); transition: opacity 0.5s ease;
-          background:
-            radial-gradient(1px 1px at 10% 20%, var(--accent-3), transparent),
-            radial-gradient(1px 1px at 30% 70%, var(--accent-3), transparent),
-            radial-gradient(1.5px 1.5px at 50% 30%, var(--accent-3), transparent),
-            radial-gradient(1px 1px at 80% 10%, var(--accent-3), transparent),
-            radial-gradient(1px 1px at 70% 90%, var(--accent-3), transparent),
-            radial-gradient(1.5px 1.5px at 15% 55%, var(--accent-3), transparent),
-            radial-gradient(1px 1px at 90% 50%, var(--accent-3), transparent),
-            radial-gradient(1px 1px at 40% 80%, var(--accent-3), transparent);
-        }
-        .scroll-progress {
-          position: fixed; top:0; left:0; height:2px;
-          background: var(--accent-1); z-index:10000;
-          transition: width 0.1s ease-out;
-        }
-
-        .navbar {
-          position: fixed; top:0; left:0; right:0; z-index:1000;
-          padding: 18px 40px;
-          display:flex; align-items:center; justify-content:space-between;
-          transition: background 0.4s, padding 0.4s, border-color 0.4s, backdrop-filter 0.4s;
-          border-bottom: 1px solid transparent;
-        }
-        .navbar.scrolled {
-          backdrop-filter: blur(28px);
-          background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
-          border-bottom: 1px solid var(--border-subtle);
-          padding: 12px 40px;
-        }
-        .navbar-logo { display:flex; align-items:center; gap:12px; text-decoration:none; z-index:1001; }
-        .navbar-logo .logo-symbol {
-          width:40px; height:40px; border-radius:4px;
-          background: var(--gradient-primary);
-          display:flex; align-items:center; justify-content:center;
-          font-family:'Fraunces',serif; font-weight:600; font-size:1.1rem; color:#fff;
-          position:relative; overflow:hidden;
-        }
-        .navbar-logo .logo-symbol::after {
-          content:''; position:absolute; inset:0;
-          background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.28) 50%, transparent 60%);
-          animation: shimmer 3.5s infinite;
-        }
-        .navbar-logo .logo-text {
-          font-family:'Fraunces',serif; font-weight:600; font-size:1.2rem;
-          letter-spacing:-0.02em; color: var(--text-primary);
-        }
-        .navbar-logo .logo-text .digital {
-          background: var(--gradient-primary);
-          -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .nav-links { display:flex; list-style:none; gap:4px; align-items:center; }
-        .nav-links a {
-          text-decoration:none; color: var(--text-secondary); font-weight:500; font-size:0.9rem;
-          padding:10px 16px; border-radius:4px;
-          transition: color 0.2s, background 0.2s;
-        }
-        .nav-links a:hover { color: var(--text-primary); background: var(--bg-card-hover); }
-        .nav-links .nav-cta {
-          background: var(--accent-1); color:#fff !important;
-          font-weight:600; padding:10px 20px;
-        }
-        .nav-actions { display:flex; align-items:center; gap:10px; }
-        .mobile-menu-btn { display:none; background:none; border:none; cursor:pointer; z-index:1001; }
-        .mobile-menu-btn span {
-          display:block; width:26px; height:2px; background: var(--text-primary);
-          margin:6px 0; border-radius:2px; transition:0.2s;
-        }
-
-        .container { max-width:1200px; margin:0 auto; padding:0 32px; }
-        .section { padding:110px 0; position:relative; }
-        .section-title {
-          font-family:'Fraunces',serif; font-size: clamp(2rem, 4vw, 3.1rem);
-          font-weight:600; letter-spacing:-0.03em; line-height:1.1;
-          margin-bottom:20px; color: var(--text-primary);
-        }
-        .section-title em { font-style:italic; color: var(--accent-1); }
-        .section-subtitle {
-          font-size:1.05rem; color: var(--text-secondary);
-          max-width:620px; margin-bottom:60px; line-height:1.75;
-        }
-        .text-center { text-align:center; }
-        .mx-auto { margin-left:auto; margin-right:auto; }
-
-        .theme-toggle {
-          width:40px; height:40px; border-radius:50%;
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          color: var(--accent-3); display:inline-flex; align-items:center; justify-content:center;
-          cursor:pointer; backdrop-filter: blur(10px);
-          transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), border-color 0.3s, background 0.3s, color 0.3s;
-        }
-        .theme-toggle:hover { border-color: var(--accent-3); transform: rotate(20deg) scale(1.08); }
-
-        .hero-section {
-          min-height:100vh; display:flex; align-items:center;
-          position:relative; overflow:hidden; padding:140px 0 100px;
-        }
-        .hero-grid {
-          display:grid; grid-template-columns:1.15fr 1fr;
-          gap:70px; align-items:center; position:relative; z-index:1;
-        }
-        .hero-content h1 {
-          font-family:'Fraunces',serif; font-size: clamp(2.4rem, 5vw, 4.1rem);
-          font-weight:600; line-height:1.05; letter-spacing:-0.035em;
-          margin-bottom:22px; color: var(--text-primary);
-        }
-        .gradient-text {
-          background: var(--gradient-primary); background-size:200% 200%;
-          -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color: transparent;
-          animation: gradientShift 8s ease infinite;
-        }
-        .hero-subtitle {
-          font-size:1.1rem; color: var(--text-secondary);
-          margin-bottom:34px; max-width:560px; min-height:5.5em; line-height:1.75;
-        }
-        .cursor-blink {
-          display:inline-block; width:2px; height:1.05em; background: var(--accent-3);
-          margin-left:2px; vertical-align:text-bottom; animation: blink 0.8s step-end infinite;
-        }
-        .hero-buttons { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
-        .btn {
-          display:inline-flex; align-items:center; gap:8px;
-          padding:14px 26px; border-radius:4px; font-weight:600; font-size:0.95rem;
-          text-decoration:none; cursor:pointer; border:none;
-          transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), background 0.3s, border-color 0.3s, box-shadow 0.3s;
-          font-family:'Inter',sans-serif; position:relative; overflow:hidden;
-          letter-spacing:-0.01em;
-        }
-        .btn:disabled { opacity:0.7; cursor:not-allowed; }
-        .btn-primary { background: var(--accent-1); color:#fff; }
-        .btn-primary:hover:not(:disabled) { background:#8d3b24; transform: translateY(-2px); box-shadow: 0 0 40px var(--accent-glow); }
-        .btn-primary .arrow, .btn-outline .arrow { transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); }
-        .btn-primary:hover .arrow, .btn-outline:hover .arrow { transform: translateX(5px); }
-        .btn-outline { background: transparent; color: var(--text-primary); border:1px solid var(--border-strong); }
-        .btn-outline:hover { border-color: var(--accent-3); background: var(--bg-card-hover); transform: translateY(-2px); }
-
-        .resume-wrap { position:relative; display:inline-block; }
-        .resume-menu {
-          position:absolute; top: calc(100% + 8px); left:0; min-width: 280px;
-          background: var(--bg-card); border:1px solid var(--border-strong);
-          border-radius:6px; box-shadow: var(--shadow-hover);
-          overflow:hidden; z-index:50;
-        }
-        .resume-menu button {
-          display:flex; align-items:center; gap:10px; width:100%;
-          padding:12px 16px; background:transparent; border:none;
-          text-align:left; cursor:pointer; font-family:'Inter',sans-serif;
-          font-size:0.88rem; color: var(--text-primary);
-          border-bottom:1px solid var(--border-subtle);
-          transition: background 0.2s, color 0.2s;
-        }
-        .resume-menu button:last-child { border-bottom:none; }
-        .resume-menu button:hover { background: var(--bg-card-hover); color: var(--accent-1); }
-        .resume-menu button svg { color: var(--accent-3); }
-        .resume-menu .caption { font-size:0.7rem; color: var(--text-subtle); margin-top:2px; font-weight:400; }
-
-        .profile-photo-wrap { position:relative; max-width:460px; margin:0 auto; }
-        .profile-photo-ring {
-          position:absolute; inset:-14px; border-radius:50%;
-          border:1px dashed var(--border-strong);
-          animation: orbitSpin 30s linear infinite;
-        }
-        .profile-photo-ring::after {
-          content:''; position:absolute; top:0; left:50%;
-          width:8px; height:8px; border-radius:50%; background: var(--accent-3);
-          box-shadow: 0 0 18px var(--accent-3); transform: translateX(-50%);
-        }
-        .profile-photo {
-          width:100%; aspect-ratio:1/1; border-radius:50%; object-fit:cover;
-          border:2px solid var(--accent-2);
-          box-shadow: var(--shadow-card), 0 0 60px var(--accent-glow);
-          position:relative; z-index:1; filter: saturate(1.02) contrast(1.02);
-        }
-        .profile-photo-overlay {
-          position:absolute; left:0; right:0; bottom:0; height:50%;
-          border-radius: 0 0 50% 50% / 0 0 100% 100%;
-          background: linear-gradient(to bottom, rgba(21,19,17,0) 0%, rgba(21,19,17,0.35) 60%, rgba(21,19,17,0.55) 100%);
-          pointer-events:none; z-index:2;
-        }
-        .profile-badge {
-          position:absolute; bottom:12px; left:50%; transform: translateX(-50%);
-          background: var(--bg-surface); border:1px solid var(--accent-2);
-          border-radius:999px; padding:8px 18px;
-          font-family:'JetBrains Mono',monospace; font-size:0.72rem;
-          letter-spacing:0.16em; text-transform:uppercase; color: var(--accent-3);
-          z-index:3; box-shadow: var(--shadow-card); white-space:nowrap;
-        }
-        .hero-socials { display:flex; gap:10px; margin-top:26px; flex-wrap:wrap; }
-        .hero-social {
-          width:40px; height:40px; border-radius:50%;
-          border:1px solid var(--border-subtle); background: var(--bg-card);
-          display:inline-flex; align-items:center; justify-content:center;
-          color: var(--text-secondary); text-decoration:none;
-          transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
-        }
-        .hero-social:hover { color: var(--accent-3); border-color: var(--accent-3); background: var(--bg-card-hover); transform: translateY(-2px); }
-
-        .stats-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; margin-top:70px; }
-        .stat-card {
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          border-top:2px solid var(--accent-1); border-radius:6px;
-          padding:26px 22px; text-align:center;
-          transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
-        }
-        .stat-card:hover { border-top-color: var(--accent-3); transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-        .stat-number {
-          font-family:'Fraunces',serif; font-size:2.2rem; font-weight:600;
-          color: var(--text-primary); letter-spacing:-0.03em; line-height:1;
-        }
-        .stat-number span { color: var(--accent-1); }
-        .stat-label {
-          font-size:0.78rem; color: var(--text-muted); text-transform:uppercase;
-          letter-spacing:0.14em; font-weight:600; margin-top:8px;
-        }
-
-        .services-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px; }
-        .service-card {
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          border-radius:8px; padding:34px 28px; position:relative; overflow:hidden;
-          transition: border-color 0.3s, background 0.3s;
-        }
-        .service-card::before {
-          content:''; position:absolute; top:0; left:0; right:0; height:2px;
-          background: var(--gradient-primary); opacity:0; transition: opacity 0.3s;
-        }
-        .service-card:hover::before { opacity:1; }
-        .service-card:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
-        .service-icon {
-          font-size:1.8rem; margin-bottom:22px; color: var(--accent-3);
-          display:inline-flex; align-items:center; justify-content:center;
-          width:48px; height:48px; background: var(--gradient-subtle); border-radius:6px;
-        }
-        .service-card h3 {
-          font-family:'Fraunces',serif; font-size:1.25rem; font-weight:600;
-          letter-spacing:-0.015em; margin-bottom:10px; color: var(--text-primary);
-        }
-        .service-card p { color: var(--text-muted); font-size:0.94rem; line-height:1.7; }
-
-        .packages-horizontal { display:flex; justify-content:center; gap:20px; flex-wrap:wrap; max-width:1050px; margin:0 auto; }
-        .package-card {
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          border-radius:8px; padding:40px 30px; flex:1 1 300px;
-          max-width:340px; position:relative;
-        }
-        .package-card.featured { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2), var(--shadow-card); }
-        .package-card h3 {
-          font-family:'Fraunces',serif; font-size:1.4rem; font-weight:600;
-          letter-spacing:-0.02em; color: var(--text-primary); margin-bottom:8px;
-        }
-        .stair-popular-badge {
-          position:absolute; top:-12px; right:20px; background: var(--accent-1);
-          color:white; font-weight:700; padding:4px 14px; border-radius:4px;
-          font-size:0.7rem; text-transform:uppercase; letter-spacing:0.14em;
-        }
-        .package-list { list-style:none; margin:22px 0; }
-        .package-list li {
-          display:flex; align-items:flex-start; gap:10px;
-          font-size:0.92rem; color: var(--text-secondary);
-          padding:8px 0; border-bottom:1px solid var(--border-subtle);
-        }
-        .package-list li:last-child { border-bottom:none; }
-        .package-list li svg { color: var(--accent-3); flex-shrink:0; margin-top:4px; }
-
-        .timeline { position:relative; padding-left:34px; max-width:780px; margin:0 auto; }
-        .timeline::before {
-          content:''; position:absolute; left:10px; top:0; bottom:0; width:1px;
-          background: linear-gradient(180deg, var(--accent-2), var(--accent-1), transparent);
-        }
-        .tl-item { position:relative; padding-bottom:36px; }
-        .tl-item:last-child { padding-bottom:0; }
-        .tl-dot {
-          position:absolute; left:-29px; top:6px; width:14px; height:14px;
-          border-radius:50%; background: var(--bg-deep);
-          border:2px solid var(--accent-3); box-shadow: 0 0 16px var(--accent-glow);
-        }
-        .tl-dot::after { content:''; position:absolute; inset:3px; border-radius:50%; background: var(--accent-1); }
-        .tl-years {
-          font-family:'JetBrains Mono',monospace; font-size:0.72rem;
-          letter-spacing:0.14em; text-transform:uppercase;
-          color: var(--accent-3); margin-bottom:4px;
-        }
-        .tl-role {
-          font-family:'Fraunces',serif; font-size:1.15rem; font-weight:600;
-          color: var(--text-primary); letter-spacing:-0.01em;
-        }
-        .tl-org { font-size:0.9rem; color: var(--text-secondary); margin-top:2px; }
-        .tl-ul { list-style:none; margin-top:12px; }
-        .tl-ul li {
-          font-size:0.9rem; color: var(--text-muted); line-height:1.7;
-          padding-left:18px; position:relative; margin-bottom:4px;
-        }
-        .tl-ul li::before { content:'▸'; position:absolute; left:0; color: var(--accent-3); font-size:0.75rem; }
-
-        .pub-list { display:grid; gap:14px; max-width:880px; margin:0 auto; }
-        .pub-card {
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          border-radius:8px; padding:24px 26px; display:flex; gap:22px;
-          align-items:flex-start; transition: border-color 0.3s, background 0.3s, transform 0.3s;
-        }
-        .pub-card:hover { border-color: var(--accent-2); background: var(--bg-card-hover); transform: translateX(4px); }
-        .pub-year { font-family:'JetBrains Mono',monospace; font-size:0.85rem; color: var(--accent-3); font-weight:500; padding-top:2px; min-width:44px; }
-        .pub-title { font-family:'Fraunces',serif; font-size:1.05rem; color: var(--text-primary); line-height:1.45; margin-bottom:6px; }
-        .pub-meta { font-size:0.85rem; color: var(--text-muted); }
-        .pub-co { font-size:0.82rem; color: var(--text-secondary); margin-top:4px; font-style:italic; }
-
-        .cert-list { display:grid; gap:10px; max-width:880px; margin:0 auto; }
-        .cert-item {
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          border-left:2px solid var(--accent-2); border-radius:6px;
-          padding:16px 20px; display:flex; gap:14px; align-items:flex-start;
-          font-size:0.92rem; color: var(--text-secondary);
-          transition: border-color 0.3s, background 0.3s;
-        }
-        .cert-item:hover { border-left-color: var(--accent-3); background: var(--bg-card-hover); }
-        .cert-item svg { color: var(--accent-3); flex-shrink:0; margin-top:3px; }
-
-        .contact-grid { display:grid; grid-template-columns:1fr 1.2fr; gap:60px; align-items:start; }
-        .contact-info-card {
-          background: var(--bg-card); border:1px solid var(--border-subtle);
-          border-radius:8px; padding:26px; display:flex; gap:16px;
-          align-items:flex-start; margin-bottom:14px;
-          transition: border-color 0.3s, transform 0.3s;
-        }
-        .contact-info-card:hover { border-color: var(--accent-2); transform: translateX(4px); }
-        .contact-icon {
-          width:42px; height:42px; border-radius:8px; background: var(--gradient-subtle);
-          display:flex; align-items:center; justify-content:center;
-          color: var(--accent-3); flex-shrink:0; font-size:1rem;
-        }
-        .contact-email {
-          color: var(--accent-3); font-weight:600; text-decoration:none;
-          font-family:'JetBrains Mono',monospace;
-          border-bottom:1px solid transparent; transition: border-color 0.2s; font-size:0.85rem;
-        }
-        .contact-email:hover { border-color: var(--accent-3); }
-        .cosmic-input {
-          background: var(--bg-card) !important; border:1px solid var(--border-subtle) !important;
-          border-radius:6px !important; padding:14px 18px !important;
-          color: var(--text-primary) !important; font-family:'Inter',sans-serif !important;
-          font-size:0.95rem !important; outline:none !important; width:100%;
-          transition: border-color 0.2s, box-shadow 0.2s !important;
-        }
-        .cosmic-input:focus { border-color: var(--accent-3) !important; box-shadow: 0 0 0 3px var(--accent-glow) !important; }
-        .cosmic-input::placeholder { color: var(--text-subtle); }
-        textarea.cosmic-input { resize:vertical; min-height:140px; font-family:inherit; }
-        .form-label {
-          display:block; font-size:0.75rem; font-weight:700;
-          text-transform:uppercase; letter-spacing:0.16em;
-          color: var(--text-muted); margin-bottom:8px;
-        }
-
-        .footer { background: var(--bg-surface); border-top:1px solid var(--border-subtle); padding:70px 0 30px; position:relative; }
-        .footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:40px; margin-bottom:50px; }
-        .footer-brand p { color: var(--text-muted); font-size:0.9rem; margin-top:14px; max-width:320px; line-height:1.7; }
-        .footer h5 { font-family:'Fraunces',serif; font-weight:600; font-size:1rem; letter-spacing:-0.01em; color: var(--text-primary); margin-bottom:18px; }
-        .footer ul { list-style:none; }
-        .footer ul li { margin-bottom:10px; }
-        .footer ul li a { color: var(--text-muted); text-decoration:none; font-size:0.9rem; transition: color 0.2s; }
-        .footer ul li a:hover { color: var(--accent-3); }
-        .footer-bottom {
-          border-top:1px solid var(--border-subtle); padding-top:24px;
-          display:flex; justify-content:space-between; flex-wrap:wrap;
-          gap:12px; font-size:0.85rem; color: var(--text-muted);
-        }
-        .footer-bottom a { color: var(--text-muted); text-decoration:none; transition: color 0.2s; }
-        .footer-bottom a:hover { color: var(--accent-3); }
-
-        .plate-caption {
-          text-align:center; font-family:'JetBrains Mono',monospace;
-          font-size:10px; font-weight:500; letter-spacing:0.24em;
-          text-transform:uppercase; color: var(--text-muted); margin-top:22px;
-        }
-
-        @keyframes fadeInUp { from { opacity:0; transform:translateY(40px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes scaleIn { from { opacity:0; transform:scale(0.9); } to { opacity:1; transform:scale(1); } }
-        @keyframes orbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0; } }
-        @keyframes shimmer { 0% { transform:translateX(-100%) skewX(-25deg); } 100% { transform:translateX(300%) skewX(-25deg); } }
-        @keyframes gradientShift { 0% { background-position:0% 50%; } 50% { background-position:100% 50%; } 100% { background-position:0% 50%; } }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .anim-fade-in-up { animation: fadeInUp 0.8s cubic-bezier(0.4,0,0.2,1) forwards; opacity:0; }
-        .anim-scale-in { animation: scaleIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards; opacity:0; }
-        .delay-100 { animation-delay:0.1s; } .delay-200 { animation-delay:0.2s; }
-        .delay-300 { animation-delay:0.3s; } .delay-400 { animation-delay:0.4s; }
-        .delay-500 { animation-delay:0.5s; }
+        .font-display { font-family: 'Fraunces', ui-serif, Georgia, serif; font-optical-sizing: auto; }
 
         @media (prefers-reduced-motion: reduce) {
-          .anim-fade-in-up, .anim-scale-in { animation: none !important; opacity:1 !important; }
-          .starfield, .profile-photo-ring { animation: none !important; }
+          *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
         }
-
-        @media (max-width: 968px) {
-          .navbar { padding:16px 24px; }
-          .navbar.scrolled { padding:10px 24px; }
-          .container { padding:0 24px; }
-          .hero-grid { grid-template-columns:1fr; text-align:center; gap:50px; }
-          .hero-buttons { justify-content:center; }
-          .hero-socials { justify-content:center; }
-          .hero-subtitle { margin-left:auto; margin-right:auto; }
-          .nav-links { display:none; }
-          .mobile-menu-btn { display:block; }
-          .nav-links.mobile-open {
-            display:flex; flex-direction:column; position:fixed; inset:0;
-            background: color-mix(in srgb, var(--bg-deep) 97%, transparent);
-            justify-content:center; align-items:center; gap:20px;
-          }
-          .nav-links.mobile-open a { font-size:1.3rem; }
-          .footer-grid { grid-template-columns:1fr 1fr; }
-          .contact-grid { grid-template-columns:1fr !important; gap:40px; }
-          .stats-grid { grid-template-columns:repeat(2, 1fr); }
-        }
-        @media (max-width: 600px) {
-          .footer-grid { grid-template-columns:1fr; }
-          .section { padding:80px 0; }
-          .profile-photo-wrap { max-width:320px; }
-          .theme-toggle { width:36px; height:36px; }
-          .resume-menu { min-width:250px; }
-        }
+        html { scroll-behavior: smooth; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
 
-      <div className="scroll-progress" style={{ width: `${progress}%` }} />
-      <div className="starfield" aria-hidden />
+      {/* Scroll progress */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          height: 2,
+          zIndex: 100,
+          width: `${progress}%`,
+          background: "linear-gradient(90deg, var(--accent-1), var(--accent-3))",
+          transition: "width 0.1s linear",
+        }}
+      />
 
-      {/* NAVBAR */}
-      <nav className={`navbar${scrolled ? " scrolled" : ""}`}>
-        <a href="#home" className="navbar-logo" onClick={(e) => handleSmoothScroll(e, "#home")}>
-          <div className="logo-symbol">CB</div>
-          <span className="logo-text"><span>Dr. Christophe</span><span className="digital"> Bisangwa</span></span>
-        </a>
-        <ul className={`nav-links${mobileOpen ? " mobile-open" : ""}`}>
-          <li><Link to="/" onClick={handleLinkClick}><FaHome style={{ marginRight: 6 }} /> Home</Link></li>
-          <li><a href="#about" onClick={(e) => handleSmoothScroll(e, "#about")}>About</a></li>
-          <li><a href="#services" onClick={(e) => handleSmoothScroll(e, "#services")}>Services</a></li>
-          <li><a href="#work" onClick={(e) => handleSmoothScroll(e, "#work")}>Work</a></li>
-          <li><a href="#research" onClick={(e) => handleSmoothScroll(e, "#research")}>Research</a></li>
-          <li><a href="#contact" className="nav-cta" onClick={(e) => handleSmoothScroll(e, "#contact")}>Let's talk</a></li>
-        </ul>
-        <div className="nav-actions">
-          <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
-            {theme === "dark" ? <FaSun /> : <FaMoon />}
-          </button>
-          <button className="mobile-menu-btn" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Menu">
-            <span></span><span></span><span></span>
-          </button>
+      {/* ═══════════════════════════════════════════════════════════
+          NAVBAR
+          ═══════════════════════════════════════════════════════════ */}
+      <header
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 90,
+          background: scrolled ? "var(--bg-deep)" : "transparent",
+          borderBottom: scrolled
+            ? "1px solid var(--border-subtle)"
+            : "1px solid transparent",
+          transition: "background 0.3s ease, border-color 0.3s ease",
+          backdropFilter: scrolled ? "blur(12px)" : "none",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1280,
+            margin: "0 auto",
+            padding: "0 24px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            height: 68,
+          }}
+        >
+          <Link
+            to="/"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              textDecoration: "none",
+              color: "var(--text-primary)",
+              fontWeight: 700,
+              fontSize: 15,
+              letterSpacing: "0.04em",
+              fontFamily: "'Fraunces', serif",
+            }}
+          >
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                background: "var(--accent-1)",
+                color: "#F8F5F0",
+                fontWeight: 700,
+                fontSize: 13,
+              }}
+            >
+              CB
+            </span>
+            Dr. Christophe Bisangwa
+          </Link>
+
+          <nav style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {[
+              { label: "About", href: "#about" },
+              { label: "Impact", href: "#impact" },
+              { label: "Services", href: "#services" },
+              { label: "Experience", href: "#experience" },
+              { label: "Contact", href: "#contact" },
+            ].map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const t = document.querySelector(item.href);
+                  if (t)
+                    t.scrollIntoView({
+                      behavior: reduceMotion ? "auto" : "smooth",
+                      block: "start",
+                    });
+                }}
+                style={{
+                  padding: "8px 14px",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  color: "var(--text-muted)",
+                  textDecoration: "none",
+                  borderRadius: 2,
+                  transition: "color 0.2s, background 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = "var(--text-primary)";
+                  e.currentTarget.style.background = "var(--bg-elevated)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = "var(--text-muted)";
+                  e.currentTarget.style.background = "transparent";
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
+
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              style={{
+                marginLeft: 8,
+                width: 36,
+                height: 36,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: "50%",
+                background: "var(--bg-card)",
+                color: "var(--text-secondary)",
+                cursor: "pointer",
+                transition: "border-color 0.2s, color 0.2s",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = "var(--accent-1)";
+                e.currentTarget.style.color = "var(--accent-1)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "var(--border-subtle)";
+                e.currentTarget.style.color = "var(--text-secondary)";
+              }}
+            >
+              {theme === "light" ? <FaMoon size={14} /> : <FaSun size={14} />}
+            </button>
+
+            <button
+              onClick={openPasscode}
+              style={{
+                marginLeft: 8,
+                padding: "8px 18px",
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                background: "var(--accent-1)",
+                color: "#F8F5F0",
+                border: "none",
+                borderRadius: 2,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                transition: "opacity 0.2s",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+            >
+              <FaLock size={11} /> Download CV
+            </button>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      {/* HERO */}
-      <section className="hero-section" id="home">
-        <div className="container">
-          <div className="hero-grid">
-            <div className="hero-content">
-              <div className="anim-fade-in-up">
-                <SectionMark n="BISANGWA" label="Scholar · Logistics · Founder" />
-              </div>
-              <h1 className="anim-fade-in-up delay-100">
-                Dr. Christophe<br />
-                <span className="gradient-text">Bisangwa.</span>
-              </h1>
-              <p className="hero-subtitle anim-fade-in-up delay-200">
-                {typedSubtitle}<span className="cursor-blink"></span>
+      {/* ═══════════════════════════════════════════════════════════
+          HERO — clean editorial spread, no broken images
+          ═══════════════════════════════════════════════════════════ */}
+      <section
+        id="about"
+        style={{
+          position: "relative",
+          overflow: "hidden",
+          padding: "140px 24px 80px",
+          minHeight: "90vh",
+          display: "flex",
+          alignItems: "center",
+          background:
+            "radial-gradient(ellipse at 20% 10%, var(--accent-glow) 0%, transparent 55%)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1280,
+            margin: "0 auto",
+            width: "100%",
+            display: "grid",
+            gap: 56,
+            alignItems: "center",
+            gridTemplateColumns: "1fr",
+          }}
+          className="hero-grid"
+        >
+          <style>{`
+            @media (min-width: 980px) {
+              .hero-grid { grid-template-columns: 1.4fr 1fr !important; }
+            }
+          `}</style>
+
+          {/* Left column */}
+          <div style={{ maxWidth: 720 }}>
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <SectionMark n="—" label="Scholar · Logistician · Founder" />
+            </motion.div>
+
+            <motion.h1
+              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.08, ease: EASE }}
+              className="font-display"
+              style={{
+                marginTop: 28,
+                fontSize: "clamp(2.5rem, 5.5vw, 4rem)",
+                fontWeight: 600,
+                lineHeight: 1.02,
+                letterSpacing: "-0.035em",
+                color: "var(--text-primary)",
+              }}
+            >
+              Dr. Christophe
+              <br />
+              <span style={{ fontStyle: "italic", color: "var(--accent-1)" }}>
+                Bisangwa
+              </span>
+            </motion.h1>
+
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.16 }}
+              style={{
+                marginTop: 28,
+                maxWidth: 560,
+                fontSize: 17,
+                lineHeight: 1.75,
+                color: "var(--text-muted)",
+              }}
+            >
+              Interdisciplinary scholar and logistics professional. PhD in Development
+              Studies (Sociology), Bachelor's in Logistics Management. I turn complex
+              supply chains and data into measurable community impact across East Africa.
+            </motion.p>
+
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.24 }}
+              style={{
+                marginTop: 32,
+                maxWidth: 560,
+                borderLeft: "2px solid var(--accent-1)",
+                paddingLeft: 20,
+              }}
+            >
+              <p
+                className="font-display"
+                style={{
+                  fontSize: 15,
+                  fontStyle: "italic",
+                  lineHeight: 1.7,
+                  color: "var(--text-primary)",
+                }}
+              >
+                "Solidarity is always our main key in delivering hope."
               </p>
-              <div className="hero-buttons anim-fade-in-up delay-300">
-                <a href="#contact" className="btn btn-primary" onClick={(e) => handleSmoothScroll(e, "#contact")}>
-                  <FaRocket /> Work with me <FaArrowRight className="arrow" />
-                </a>
+            </motion.div>
 
-                <div className="resume-wrap">
-                  <button
-                    className="btn btn-outline"
-                    onClick={() => setShowResumeMenu((v) => !v)}
-                    disabled={!!buildingPdf}
-                  >
-                    <FaDownload />
-                    {buildingPdf ? "Building PDF…" : "Download CV"}
-                    <FaChevronDown className="arrow" style={{ transform: showResumeMenu ? "rotate(180deg)" : undefined }} />
-                  </button>
-                  {showResumeMenu && (
-                    <div className="resume-menu">
-                      <button onClick={() => handleDownloadResume("cv")}>
-                        <FaFileAlt /><div><div>Full CV</div><div className="caption">Complete record — experience, research, publications</div></div>
-                      </button>
-                      <button onClick={() => handleDownloadResume("logistics")}>
-                        <FaTruck /><div><div>Logistics & Supply Chain</div><div className="caption">For logistics / supply-chain hiring managers</div></div>
-                      </button>
-                      <button onClick={() => handleDownloadResume("academic")}>
-                        <FaGraduationCap /><div><div>Academic & Coordination</div><div className="caption">Research, teaching, coordination, course delivery</div></div>
-                      </button>
-                      <button onClick={() => handleDownloadResume("it")}>
-                        <FaCode /><div><div>IT & Full-Stack</div><div className="caption">React, Node, Java, SQL, personalised portfolio</div></div>
-                      </button>
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.32 }}
+              style={{
+                marginTop: 40,
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: "16px 32px",
+              }}
+            >
+              <a
+                href="#contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const t = document.querySelector("#contact");
+                  if (t)
+                    t.scrollIntoView({
+                      behavior: reduceMotion ? "auto" : "smooth",
+                      block: "start",
+                    });
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "16px 32px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: "0.18em",
+                  textTransform: "uppercase",
+                  background: "var(--text-primary)",
+                  color: "var(--bg-deep)",
+                  textDecoration: "none",
+                  borderRadius: 2,
+                  transition: "opacity 0.2s",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+                onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+              >
+                Work with me <span style={{ fontSize: 14 }}>→</span>
+              </a>
+
+              <button
+                onClick={openPasscode}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 10,
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "var(--text-primary)",
+                  textDecoration: "underline",
+                  textUnderlineOffset: 6,
+                  textDecorationThickness: 1,
+                  padding: 0,
+                  transition: "opacity 0.2s",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.6")}
+                onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+              >
+                <FaLock size={11} /> Download CV
+              </button>
+            </motion.div>
+
+            {/* Contact row */}
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.4 }}
+              style={{
+                marginTop: 48,
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "16px 28px",
+                fontSize: 12,
+                color: "var(--text-subtle)",
+              }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <FaMapMarkerAlt size={12} style={{ color: "var(--accent-1)" }} />
+                {CONTACT_BLOCK.location}
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <FaEnvelope size={12} style={{ color: "var(--accent-1)" }} />
+                {CONTACT_BLOCK.emails[0]}
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <FaOrcid size={12} style={{ color: "var(--accent-1)" }} />
+                {CONTACT_BLOCK.orcid}
+              </span>
+            </motion.div>
+          </div>
+
+          {/* Right column — portrait + chapter panel */}
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4, ease: EASE }}
+            style={{ position: "relative", maxWidth: 440, width: "100%", margin: "0 auto" }}
+          >
+            {/* Portrait */}
+            <div
+              style={{
+                position: "relative",
+                width: "100%",
+                aspectRatio: "4 / 5",
+                borderRadius: 4,
+                overflow: "hidden",
+                background: "var(--bg-elevated)",
+                boxShadow:
+                  "0 30px 70px -35px rgba(21,19,17,0.45), 0 0 0 1px var(--border-subtle)",
+              }}
+            >
+              <img
+                src={CEO}
+                alt="Dr. Christophe Bisangwa"
+                loading="eager"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "center 20%",
+                  display: "block",
+                }}
+              />
+              {/* Gradient overlay */}
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background:
+                    "linear-gradient(to top, rgba(21,19,17,0.85) 0%, rgba(21,19,17,0.25) 45%, transparent 75%)",
+                }}
+              />
+              {/* Caption */}
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 20,
+                  left: 20,
+                  right: 20,
+                  color: "#F8F5F0",
+                }}
+              >
+                <p
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: "0.22em",
+                    textTransform: "uppercase",
+                    opacity: 0.7,
+                  }}
+                >
+                  Chapter 01
+                </p>
+                <p
+                  className="font-display"
+                  style={{
+                    marginTop: 6,
+                    fontSize: 18,
+                    fontWeight: 600,
+                    lineHeight: 1.2,
+                  }}
+                >
+                  Scholar · Logistician · Founder
+                </p>
+              </div>
+              {/* Corner ornaments */}
+              <span
+                style={{
+                  position: "absolute",
+                  top: 14,
+                  left: 14,
+                  width: 24,
+                  height: 24,
+                  borderTop: "2px solid #E8C79A",
+                  borderLeft: "2px solid #E8C79A",
+                }}
+              />
+              <span
+                style={{
+                  position: "absolute",
+                  bottom: 14,
+                  right: 14,
+                  width: 24,
+                  height: 24,
+                  borderBottom: "2px solid #E8C79A",
+                  borderRight: "2px solid #E8C79A",
+                }}
+              />
+            </div>
+
+            {/* Floating stat card */}
+            <div
+              style={{
+                position: "absolute",
+                left: -20,
+                bottom: -30,
+                background: "var(--bg-card)",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 4,
+                padding: "16px 20px",
+                boxShadow: "0 20px 50px -20px rgba(21,19,17,0.35)",
+                minWidth: 160,
+              }}
+            >
+              <p
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: "0.2em",
+                  textTransform: "uppercase",
+                  color: "var(--text-subtle)",
+                }}
+              >
+                Languages
+              </p>
+              <p
+                className="font-display"
+                style={{
+                  marginTop: 4,
+                  fontSize: 28,
+                  fontWeight: 600,
+                  lineHeight: 1,
+                  color: "var(--accent-1)",
+                }}
+              >
+                4
+              </p>
+              <p
+                style={{
+                  marginTop: 4,
+                  fontSize: 11,
+                  color: "var(--text-muted)",
+                }}
+              >
+                English · French · Kinyarwanda · Kirundi
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════
+          MAIN BODY
+          ═══════════════════════════════════════════════════════════ */}
+      <main
+        style={{
+          position: "relative",
+          maxWidth: 1280,
+          margin: "0 auto",
+          padding: "0 24px 96px",
+        }}
+      >
+        {/* ── IMPACT ── */}
+        <section id="impact" ref={statsRef} style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Impact" />
+          <SectionIntro
+            n="01"
+            label="Measurable change"
+            title="Our impact in"
+            highlight="numbers"
+            subtitle="Every figure represents a life, a family, and a community moving toward lasting independence."
+          />
+          <ImpactRail items={statRail} start={statsVisible} />
+        </section>
+
+        {/* ── SERVICES ── */}
+        <section id="services" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Services" />
+          <SectionIntro
+            n="02"
+            label="What I do"
+            title="Where rigour meets"
+            highlight="delivery"
+            subtitle="Six disciplines, one throughline: turning complexity into measurable, human outcomes."
+          />
+          <div
+            style={{
+              display: "grid",
+              gap: 20,
+              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+            }}
+          >
+            {services.map((service, i) => (
+              <motion.div
+                key={service.title}
+                variants={fadeUp}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06 }}
+              >
+                <PaperPanel className="h-full">
+                  <DiamondOrnament side="top" />
+                  <DiamondOrnament side="bottom" color="var(--accent-1)" />
+                  <div style={{ padding: 28 }}>
+                    <span
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 52,
+                        height: 52,
+                        fontSize: 20,
+                        background: "var(--accent-1)",
+                        color: "#F8F5F0",
+                        borderRadius: 2,
+                      }}
+                    >
+                      {service.icon}
+                    </span>
+                    <h3
+                      className="font-display"
+                      style={{
+                        marginTop: 24,
+                        fontSize: "1.15rem",
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {service.title}
+                    </h3>
+                    <p
+                      style={{
+                        marginTop: 12,
+                        fontSize: 14,
+                        lineHeight: 1.7,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {service.desc}
+                    </p>
+                  </div>
+                </PaperPanel>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── EXPERIENCE ── */}
+        <section id="experience" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Experience" />
+          <SectionIntro
+            n="03"
+            label="The record"
+            title="A decade of"
+            highlight="practice"
+            subtitle="From field logistics to executive leadership — every role has added a lens."
+          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            {experience.map((exp, i) => (
+              <motion.div
+                key={exp.role}
+                variants={fadeUp}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06 }}
+              >
+                <PaperPanel>
+                  <DiamondOrnament side="top" />
+                  <DiamondOrnament side="bottom" color="var(--accent-1)" />
+                  <div style={{ padding: "28px 28px 28px 32px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        alignItems: "baseline",
+                      }}
+                    >
+                      <h3
+                        className="font-display"
+                        style={{
+                          fontSize: "1.35rem",
+                          fontWeight: 600,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {exp.role}
+                      </h3>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: "var(--accent-2)",
+                          letterSpacing: "0.06em",
+                        }}
+                      >
+                        {exp.years}
+                      </span>
                     </div>
-                  )}
+                    <p
+                      style={{
+                        marginTop: 6,
+                        fontSize: 13,
+                        color: "var(--accent-1)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {exp.org}
+                      {exp.place ? ` · ${exp.place}` : ""}
+                    </p>
+                    <ul
+                      style={{
+                        marginTop: 18,
+                        paddingLeft: 20,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
+                      }}
+                    >
+                      {exp.bullets.map((b) => (
+                        <li
+                          key={b}
+                          style={{
+                            fontSize: 14,
+                            lineHeight: 1.7,
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </PaperPanel>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── EDUCATION ── */}
+        <section id="education" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Education" />
+          <SectionIntro
+            n="04"
+            label="The foundation"
+            title="Four degrees,"
+            highlight="one question"
+            subtitle="How do institutions and communities actually work? Each degree sharpened a different lens."
+          />
+          <div
+            style={{
+              display: "grid",
+              gap: 20,
+              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+            }}
+          >
+            {education.map((edu, i) => (
+              <motion.div
+                key={edu.degree}
+                variants={fadeUp}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06 }}
+              >
+                <PaperPanel className="h-full">
+                  <DiamondOrnament side="top" />
+                  <DiamondOrnament side="bottom" color="var(--accent-1)" />
+                  <div style={{ padding: 28 }}>
+                    <span
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 48,
+                        height: 48,
+                        fontSize: 18,
+                        background: "var(--accent-1)",
+                        color: "#F8F5F0",
+                        borderRadius: 2,
+                      }}
+                    >
+                      <FaGraduationCap />
+                    </span>
+                    <h3
+                      className="font-display"
+                      style={{
+                        marginTop: 20,
+                        fontSize: "1.05rem",
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {edu.degree}
+                    </h3>
+                    <p
+                      style={{
+                        marginTop: 8,
+                        fontSize: 13,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {edu.school}
+                    </p>
+                    <p
+                      style={{
+                        marginTop: 6,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: "var(--accent-2)",
+                        letterSpacing: "0.06em",
+                      }}
+                    >
+                      {edu.years}
+                    </p>
+                  </div>
+                </PaperPanel>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── PACKAGES ── */}
+        <section id="packages" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Engagements" />
+          <SectionIntro
+            n="05"
+            label="How we can work together"
+            title="Three ways to"
+            highlight="engage"
+            subtitle="Whether you need a sounding board, a full delivery partner, or a voice on stage."
+          />
+          <div
+            style={{
+              display: "grid",
+              gap: 24,
+              gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+              alignItems: "stretch",
+            }}
+          >
+            {packages.map((pkg, i) => (
+              <motion.div
+                key={pkg.title}
+                variants={fadeUp}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06 }}
+              >
+                <PaperPanel className="h-full" rules={pkg.featured}>
+                  <DiamondOrnament
+                    side="top"
+                    color={pkg.featured ? "var(--accent-1)" : "var(--accent-2)"}
+                  />
+                  <DiamondOrnament
+                    side="bottom"
+                    color={pkg.featured ? "var(--accent-1)" : "var(--accent-2)"}
+                  />
+                  <div
+                    style={{
+                      padding: 28,
+                      display: "flex",
+                      flexDirection: "column",
+                      height: "100%",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-block",
+                        alignSelf: "flex-start",
+                        padding: "4px 12px",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.16em",
+                        background: pkg.featured
+                          ? "var(--accent-1)"
+                          : "var(--bg-elevated)",
+                        color: pkg.featured ? "#F8F5F0" : "var(--accent-2)",
+                        borderRadius: 2,
+                      }}
+                    >
+                      {pkg.tag}
+                    </span>
+                    <h3
+                      className="font-display"
+                      style={{
+                        marginTop: 18,
+                        fontSize: "1.3rem",
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {pkg.title}
+                    </h3>
+                    <p
+                      style={{
+                        marginTop: 10,
+                        fontSize: 14,
+                        lineHeight: 1.7,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {pkg.desc}
+                    </p>
+                    <ul
+                      style={{
+                        marginTop: 20,
+                        paddingLeft: 0,
+                        listStyle: "none",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
+                        flex: 1,
+                      }}
+                    >
+                      {pkg.items.map((item) => (
+                        <li
+                          key={item}
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 10,
+                            fontSize: 13.5,
+                            lineHeight: 1.55,
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          <FaCheckCircle
+                            style={{
+                              color: "var(--accent-1)",
+                              marginTop: 4,
+                              flexShrink: 0,
+                            }}
+                            size={11}
+                          />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                    <a
+                      href="#contact"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const t = document.querySelector("#contact");
+                        if (t)
+                          t.scrollIntoView({
+                            behavior: reduceMotion ? "auto" : "smooth",
+                            block: "start",
+                          });
+                      }}
+                      style={{
+                        marginTop: 24,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        padding: "12px 20px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.14em",
+                        background: pkg.featured
+                          ? "var(--accent-1)"
+                          : "var(--text-primary)",
+                        color: pkg.featured ? "#F8F5F0" : "var(--bg-deep)",
+                        textDecoration: "none",
+                        borderRadius: 2,
+                        transition: "opacity 0.2s",
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+                      onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                    >
+                      Enquire <FaArrowRight size={11} />
+                    </a>
+                  </div>
+                </PaperPanel>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── PUBLICATIONS ── */}
+        <section id="publications" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Publications" />
+          <SectionIntro
+            n="06"
+            label="The written record"
+            title="Peer-reviewed"
+            highlight="scholarship"
+            subtitle="Research at the intersection of gender, cooperatives, and sustainable livelihoods."
+          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {publications.map((pub, i) => (
+              <motion.div
+                key={pub.title}
+                variants={fadeUp}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <PaperPanel>
+                  <DiamondOrnament side="top" />
+                  <DiamondOrnament side="bottom" color="var(--accent-1)" />
+                  <div
+                    style={{
+                      padding: "20px 24px",
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 16,
+                    }}
+                  >
+                    <span
+                      className="font-display"
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: "var(--accent-2)",
+                        minWidth: 44,
+                        fontFamily: "'JetBrains Mono', monospace",
+                      }}
+                    >
+                      [{pub.year}]
+                    </span>
+                    <div style={{ flex: 1 }}>
+                      <p
+                        style={{
+                          fontSize: 14.5,
+                          fontWeight: 600,
+                          lineHeight: 1.5,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {pub.title}
+                      </p>
+                      {pub.meta && (
+                        <p
+                          style={{
+                            marginTop: 4,
+                            fontSize: 12.5,
+                            fontStyle: "italic",
+                            color: "var(--text-subtle)",
+                          }}
+                        >
+                          {pub.meta}
+                        </p>
+                      )}
+                      {pub.co && (
+                        <p
+                          style={{
+                            marginTop: 2,
+                            fontSize: 12,
+                            color: "var(--text-subtle)",
+                          }}
+                        >
+                          {pub.co}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </PaperPanel>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── CERTIFICATIONS ── */}
+        <section id="certifications" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Certifications" />
+          <SectionIntro
+            n="07"
+            label="Continuous learning"
+            title="Selected"
+            highlight="credentials"
+            subtitle="A commitment to staying current — in disaster risk reduction, food security, and academia."
+          />
+          <div
+            style={{
+              display: "grid",
+              gap: 16,
+              gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))",
+            }}
+          >
+            {certifications.map((cert, i) => (
+              <motion.div
+                key={cert}
+                variants={fadeUp}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <PaperPanel className="h-full">
+                  <DiamondOrnament side="top" />
+                  <DiamondOrnament side="bottom" color="var(--accent-1)" />
+                  <div
+                    style={{
+                      padding: "20px 24px",
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 14,
+                    }}
+                  >
+                    <FaAward
+                      style={{
+                        color: "var(--accent-1)",
+                        marginTop: 3,
+                        flexShrink: 0,
+                      }}
+                      size={14}
+                    />
+                    <p
+                      style={{
+                        fontSize: 13.5,
+                        lineHeight: 1.65,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {cert}
+                    </p>
+                  </div>
+                </PaperPanel>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── CTA ── */}
+        <section id="cta" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Let's build" />
+          <motion.div
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.25 }}
+          >
+            <div
+              style={{
+                position: "relative",
+                overflow: "hidden",
+                padding: "56px 40px",
+                textAlign: "center",
+                background: "var(--text-primary)",
+                color: "var(--bg-deep)",
+                borderRadius: 4,
+              }}
+            >
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  right: -128,
+                  top: -128,
+                  width: 320,
+                  height: 320,
+                  borderRadius: "50%",
+                  background: "rgba(176,74,47,0.22)",
+                  filter: "blur(110px)",
+                }}
+              />
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  left: -80,
+                  bottom: -128,
+                  width: 288,
+                  height: 288,
+                  borderRadius: "50%",
+                  background: "rgba(155,123,74,0.20)",
+                  filter: "blur(110px)",
+                }}
+              />
+              <div style={{ position: "relative" }}>
+                <SectionMark n="08" label="Get involved" dark />
+                <h3
+                  className="font-display"
+                  style={{
+                    marginTop: 32,
+                    fontSize: "clamp(2rem, 4vw, 2.75rem)",
+                    fontWeight: 600,
+                    lineHeight: 1.05,
+                    letterSpacing: "-0.03em",
+                  }}
+                >
+                  Join our movement for{" "}
+                  <span style={{ fontStyle: "italic", color: "#E8C79A" }}>
+                    change.
+                  </span>
+                </h3>
+                <p
+                  style={{
+                    margin: "24px auto 0",
+                    maxWidth: 560,
+                    fontSize: 16,
+                    lineHeight: 1.75,
+                    opacity: 0.65,
+                  }}
+                >
+                  Your support creates ripples of transformation. Every collaboration
+                  helps build lasting impact across Sub-Saharan Africa.
+                </p>
+                <div
+                  style={{
+                    marginTop: 40,
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
+                    gap: 16,
+                  }}
+                >
+                  <a
+                    href="#contact"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const t = document.querySelector("#contact");
+                      if (t)
+                        t.scrollIntoView({
+                          behavior: reduceMotion ? "auto" : "smooth",
+                          block: "start",
+                        });
+                    }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 12,
+                      padding: "16px 32px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.18em",
+                      background: "var(--bg-deep)",
+                      color: "var(--text-primary)",
+                      textDecoration: "none",
+                      borderRadius: 2,
+                      transition: "opacity 0.2s",
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                  >
+                    <FaPaperPlane size={11} /> Start a conversation
+                  </a>
+                  <button
+                    onClick={openPasscode}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "16px 32px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.18em",
+                      background: "transparent",
+                      color: "var(--bg-deep)",
+                      border: "1px solid rgba(248,245,240,0.3)",
+                      borderRadius: 2,
+                      cursor: "pointer",
+                      transition: "opacity 0.2s",
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.7")}
+                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                  >
+                    <FaLock size={11} /> Download CV
+                  </button>
                 </div>
-              </div>
-              <div className="hero-socials anim-fade-in-up delay-400">
-                <a className="hero-social" href="https://www.linkedin.com/in/dr-christophe-bisangwa-632613455/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><FaLinkedin /></a>
-                <a className="hero-social" href="https://github.com/chrisbi33/" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><FaGithub /></a>
-                <a className="hero-social" href="https://orcid.org/0000-0003-3842-2961" target="_blank" rel="noopener noreferrer" aria-label="ORCID"><FaOrcid /></a>
-                <a className="hero-social" href="https://www.researchgate.net/profile/Christophe-Bisangwa" target="_blank" rel="noopener noreferrer" aria-label="ResearchGate"><FaResearchgate /></a>
-                <a className="hero-social" href="mailto:christophebisangwa@gmail.com" aria-label="Email"><FaEnvelope /></a>
               </div>
             </div>
+          </motion.div>
+        </section>
 
-            <div className="hero-visual anim-scale-in delay-400">
-              <div className="profile-photo-wrap">
-                <div className="profile-photo-ring"></div>
-                <img src={CEO} alt="Dr. Christophe Bisangwa" className="profile-photo" />
-                <div className="profile-photo-overlay" aria-hidden />
-                <div className="profile-badge">PhD · Logistics · CEO</div>
-              </div>
-              <p className="plate-caption">Fig. 01 · Dr. Christophe Bisangwa</p>
+        {/* ── CONTACT ── */}
+        <section id="contact" style={{ scrollMarginTop: 112 }}>
+          <OrnamentalDivider title="Contact" />
+          <SectionIntro
+            n="09"
+            label="Let's talk"
+            title="Start a"
+            highlight="conversation"
+            subtitle="Whether you need a research partner, a logistics advisor, or a speaker — I'd love to hear from you."
+          />
+          <div
+            style={{
+              display: "grid",
+              gap: 32,
+              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            }}
+          >
+            {/* Left — details */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {[
+                {
+                  icon: <FaEnvelope />,
+                  label: "Email",
+                  value: CONTACT_BLOCK.emails[0],
+                  href: `mailto:${CONTACT_BLOCK.emails[0]}`,
+                },
+                {
+                  icon: <FaGlobe />,
+                  label: "Website",
+                  value: CONTACT_BLOCK.urls[1],
+                  href: `https://${CONTACT_BLOCK.urls[1]}`,
+                },
+                {
+                  icon: <FaOrcid />,
+                  label: "ORCID",
+                  value: CONTACT_BLOCK.orcid,
+                  href: `https://orcid.org/${CONTACT_BLOCK.orcid}`,
+                },
+                {
+                  icon: <FaLinkedin />,
+                  label: "LinkedIn",
+                  value: CONTACT_BLOCK.linkedin,
+                  href: `https://${CONTACT_BLOCK.linkedin}`,
+                },
+              ].map((item) => (
+                <PaperPanel key={item.label}>
+                  <DiamondOrnament side="top" />
+                  <DiamondOrnament side="bottom" color="var(--accent-1)" />
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 16,
+                      padding: "18px 24px",
+                      textDecoration: "none",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 40,
+                        height: 40,
+                        fontSize: 15,
+                        background: "var(--bg-elevated)",
+                        color: "var(--accent-1)",
+                        borderRadius: 2,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {item.icon}
+                    </span>
+                    <div>
+                      <p
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          letterSpacing: "0.18em",
+                          textTransform: "uppercase",
+                          color: "var(--text-subtle)",
+                        }}
+                      >
+                        {item.label}
+                      </p>
+                      <p
+                        style={{
+                          marginTop: 2,
+                          fontSize: 14,
+                          fontWeight: 500,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {item.value}
+                      </p>
+                    </div>
+                  </a>
+                </PaperPanel>
+              ))}
             </div>
-          </div>
 
-          <div className="stats-grid anim-fade-in-up delay-500">
-            <div className="stat-card"><div className="stat-number">1,500<span>+</span></div><div className="stat-label">Households Reached</div></div>
-            <div className="stat-card"><div className="stat-number">40<span>%</span></div><div className="stat-label">Stock-outs Reduced</div></div>
-            <div className="stat-card"><div className="stat-number">20<span>%</span></div><div className="stat-label">Overhead Cut</div></div>
-            <div className="stat-card"><div className="stat-number">15<span>+</span></div><div className="stat-label">Team Led</div></div>
-          </div>
-        </div>
-      </section>
-
-      {/* ABOUT */}
-      <section className="section" id="about">
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="01" label="About" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100 mx-auto" style={{ maxWidth: 760 }}>
-              Where scholarship meets <em>supply chain.</em>
-            </h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto" style={{ maxWidth: 680 }}>
-              Interdisciplinary scholar and logistics professional with a PhD in Development Studies (Sociology) and a Bachelor's in Logistics Management. I manage complex, multi-site logistics operations, optimise supply chains, and use data-driven systems (Stata, NVivo, programming) to solve organisational and community challenges. Bilingual (English/French) with extensive cross-cultural management experience.
-            </p>
-            <a href="#services" className="btn btn-outline anim-fade-in-up delay-300" onClick={(e) => handleSmoothScroll(e, "#services")}>
-              <FaArrowRight className="arrow" /> Explore services
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* SERVICES */}
-      <section className="section" id="services" style={{ background: "var(--bg-elevated)" }}>
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="02" label="What I Do" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100 mx-auto" style={{ maxWidth: 760 }}>Six ways I can <em>upgrade your mission.</em></h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto" style={{ maxWidth: 660 }}>
-              The same precision SICP Digital applies to web experiences, I apply to supply chains, research, and organisational strategy.
-            </p>
-          </div>
-          <div className="services-grid">
-            {services.map((s, idx) => (
-              <TiltCard key={idx} className={`service-card anim-fade-in-up delay-${(idx % 5 + 1) * 100}`}>
-                <div className="service-icon">{s.icon}</div>
-                <h3>{s.title}</h3>
-                <p>{s.desc}</p>
-              </TiltCard>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PACKAGES — TiltCard effect (original -8/8) */}
-      <section className="section" id="packages">
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="03" label="Engagement Models" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100">Choose your <em>engagement.</em></h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto">
-              Flexible engagements designed for organisations, institutions, and academic partners.
-            </p>
-          </div>
-          <div className="packages-horizontal">
-            {packages.map((pkg, idx) => (
-              <TiltCard key={idx} className={`package-card anim-fade-in-up delay-${(idx + 1) * 100}${pkg.featured ? " featured" : ""}`}>
-                {pkg.featured && <div className="stair-popular-badge">{pkg.tag}</div>}
-                {!pkg.featured && (
-                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.18em", color: "var(--text-subtle)", marginBottom: 12 }}>{pkg.tag}</div>
-                )}
-                <h3>{pkg.title}</h3>
-                <p style={{ color: "var(--text-muted)", fontSize: "0.92rem", lineHeight: 1.7 }}>{pkg.desc}</p>
-                <ul className="package-list">
-                  {pkg.items.map((item, i) => (<li key={i}><FaCheckCircle /> {item}</li>))}
-                </ul>
-                <a href="#contact" onClick={(e) => handleSmoothScroll(e, "#contact")} className={`btn ${pkg.featured ? "btn-primary" : "btn-outline"}`} style={{ width: "100%", justifyContent: "center" }}>
-                  <FaEnvelope /> Enquire <FaArrowRight className="arrow" />
-                </a>
-              </TiltCard>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* EXPERIENCE */}
-      <section className="section" id="work" style={{ background: "var(--bg-elevated)" }}>
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="04" label="Experience" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100">A decade of <em>impact.</em></h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto">From cold-chain logistics in rural Rwanda to NGO leadership across East Africa.</p>
-          </div>
-          <div className="timeline">
-            {experience.map((exp, idx) => (
-              <div key={idx} className={`tl-item anim-fade-in-up delay-${(idx + 1) * 100}`}>
-                <div className="tl-dot" />
-                <div className="tl-years">{exp.years} · {exp.place}</div>
-                <div className="tl-role">{exp.role}</div>
-                <div className="tl-org">{exp.org}</div>
-                <ul className="tl-ul">{exp.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* EDUCATION — timeline (matches Experience) */}
-      <section className="section" id="education">
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="05" label="Education" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100">Academic <em>foundations.</em></h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto">
-              From rural logistics in Kenya to a doctoral thesis in Beijing — a decade of formal study shaped by the field.
-            </p>
-          </div>
-          <div className="timeline">
-            {education.map((edu, idx) => (
-              <div key={idx} className={`tl-item anim-fade-in-up delay-${(idx + 1) * 100}`}>
-                <div className="tl-dot" />
-                <div className="tl-years">{edu.years}</div>
-                <div className="tl-role">{edu.degree}</div>
-                <div className="tl-org">{edu.school}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PUBLICATIONS + CERTS */}
-      <section className="section" id="research" style={{ background: "var(--bg-elevated)" }}>
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="06" label="Research" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100">Peer-reviewed <em>work.</em></h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto">
-              Mixed-methods research on gender, cooperatives, food value chains, and supply chain management in East Africa.
-            </p>
-          </div>
-          <div className="pub-list">
-            {publications.map((pub, idx) => (
-              <div key={idx} className={`pub-card anim-fade-in-up delay-${(idx + 1) * 100}`}>
-                <div className="pub-year">{pub.year}</div>
-                <div>
-                  <div className="pub-title">{pub.title}</div>
-                  <div className="pub-meta">{pub.meta}</div>
-                  {pub.co && <div className="pub-co">{pub.co}</div>}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center" style={{ marginTop: 50 }}>
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="07" label="Certifications" /></div>
-          </div>
-          <div className="cert-list">
-            {certifications.map((cert, idx) => (
-              <div key={idx} className={`cert-item anim-fade-in-up delay-${(idx + 1) * 100}`}>
-                <FaAward /><span>{cert}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CONTACT */}
-      <section className="section" id="contact">
-        <div className="container">
-          <div className="text-center">
-            <div className="anim-fade-in-up" style={{ display: "inline-block" }}><SectionMark n="08" label="Get In Touch" /></div>
-            <h2 className="section-title anim-fade-in-up delay-100">Let's <em>talk.</em></h2>
-            <p className="section-subtitle anim-fade-in-up delay-200 mx-auto">
-              Whether you're an organisation seeking logistics strategy, a university looking for a guest lecturer, or a donor exploring partnership — I'd love to hear from you.
-            </p>
-          </div>
-          <div className="contact-grid">
-            <div className="anim-fade-in-up delay-100">
-              <div className="contact-info-card">
-                <div className="contact-icon"><FaEnvelope /></div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.16em", color: "var(--text-muted)", marginBottom: 6 }}>Email</div>
-                  <a href="mailto:christophebisangwa@gmail.com" className="contact-email">christophebisangwa@gmail.com</a>
-                  <br />
-                  <a href="mailto:chris@sicpcharity.org" className="contact-email" style={{ marginTop: 4, display: "inline-block" }}>chris@sicpcharity.org</a>
-                </div>
-              </div>
-              <div className="contact-info-card">
-                <div className="contact-icon"><FaPhone /></div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.16em", color: "var(--text-muted)", marginBottom: 6 }}>Phone</div>
-                  <div style={{ color: "var(--text-primary)", fontWeight: 600 }}>Available on request</div>
-                </div>
-              </div>
-              <div className="contact-info-card">
-                <div className="contact-icon"><FaMapMarkerAlt /></div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.16em", color: "var(--text-muted)", marginBottom: 6 }}>Location</div>
-                  <div style={{ color: "var(--text-primary)", fontWeight: 600 }}>East Africa · Beijing, China</div>
-                </div>
-              </div>
-              <div className="contact-info-card">
-                <div className="contact-icon"><FaQuoteLeft /></div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.16em", color: "var(--text-muted)", marginBottom: 6 }}>Quote</div>
-                  <div style={{ color: "var(--text-secondary)", fontStyle: "italic", fontSize: "0.9rem", lineHeight: 1.6 }}>
-                    "The law, in its majestic silence, speaks only when we give voice to the voiceless."
+            {/* Right — form */}
+            <PaperPanel>
+              <DiamondOrnament side="top" />
+              <DiamondOrnament side="bottom" color="var(--accent-1)" />
+              <form onSubmit={handleSubmit} style={{ padding: 28 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 16,
+                    gridTemplateColumns: "1fr 1fr",
+                  }}
+                >
+                  <div>
+                    <label
+                      style={{
+                        display: "block",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: "0.18em",
+                        textTransform: "uppercase",
+                        color: "var(--text-subtle)",
+                        marginBottom: 6,
+                      }}
+                    >
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      required
+                      placeholder="Your full name"
+                      style={{
+                        width: "100%",
+                        padding: "12px 14px",
+                        fontSize: 14,
+                        color: "var(--text-primary)",
+                        background: "var(--bg-deep)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 2,
+                        outline: "none",
+                      }}
+                      onFocus={(e) => (e.currentTarget.style.borderColor = "var(--accent-1)")}
+                      onBlur={(e) =>
+                        (e.currentTarget.style.borderColor = "var(--border-subtle)")
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{
+                        display: "block",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: "0.18em",
+                        textTransform: "uppercase",
+                        color: "var(--text-subtle)",
+                        marginBottom: 6,
+                      }}
+                    >
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      required
+                      placeholder="you@example.com"
+                      style={{
+                        width: "100%",
+                        padding: "12px 14px",
+                        fontSize: 14,
+                        color: "var(--text-primary)",
+                        background: "var(--bg-deep)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 2,
+                        outline: "none",
+                      }}
+                      onFocus={(e) => (e.currentTarget.style.borderColor = "var(--accent-1)")}
+                      onBlur={(e) =>
+                        (e.currentTarget.style.borderColor = "var(--border-subtle)")
+                      }
+                    />
                   </div>
                 </div>
-              </div>
-            </div>
 
-            <form onSubmit={handleSubmit} className="anim-fade-in-up delay-200">
-              <div style={{ marginBottom: 18 }}>
-                <label className="form-label" htmlFor="name">Your name</label>
-                <input id="name" name="name" type="text" required className="cosmic-input" placeholder="Jane Doe" value={formData.name} onChange={handleChange} />
-              </div>
-              <div style={{ marginBottom: 18 }}>
-                <label className="form-label" htmlFor="email">Email address</label>
-                <input id="email" name="email" type="email" required className="cosmic-input" placeholder="you@organisation.org" value={formData.email} onChange={handleChange} />
-              </div>
-              <div style={{ marginBottom: 18 }}>
-                <label className="form-label" htmlFor="subject">Subject</label>
-                <input id="subject" name="subject" type="text" required className="cosmic-input" placeholder="Logistics strategy consultation" value={formData.subject} onChange={handleChange} />
-              </div>
-              <div style={{ marginBottom: 22 }}>
-                <label className="form-label" htmlFor="message">Message</label>
-                <textarea id="message" name="message" required className="cosmic-input" placeholder="Tell me about your project, timeline, and what you're hoping to achieve…" value={formData.message} onChange={handleChange} />
-              </div>
-              <button type="submit" className="btn btn-primary" disabled={isLoading} style={{ width: "100%", justifyContent: "center" }}>
-                {isLoading ? (<><FaSpinner style={{ animation: "spin 1s linear infinite" }} /> Sending…</>) : (<><FaPaperPlane /> Send message</>)}
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
+                <div style={{ marginTop: 16 }}>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: "0.18em",
+                      textTransform: "uppercase",
+                      color: "var(--text-subtle)",
+                      marginBottom: 6,
+                    }}
+                  >
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    name="subject"
+                    value={formData.subject}
+                    onChange={handleChange}
+                    required
+                    placeholder="What is this about?"
+                    style={{
+                      width: "100%",
+                      padding: "12px 14px",
+                      fontSize: 14,
+                      color: "var(--text-primary)",
+                      background: "var(--bg-deep)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 2,
+                      outline: "none",
+                    }}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = "var(--accent-1)")}
+                    onBlur={(e) =>
+                      (e.currentTarget.style.borderColor = "var(--border-subtle)")
+                    }
+                  />
+                </div>
 
-      {/* FOOTER */}
-      <footer className="footer">
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <a href="#home" className="navbar-logo" onClick={(e) => handleSmoothScroll(e, "#home")}>
-                <div className="logo-symbol">CB</div>
-                <span className="logo-text"><span>Dr. Christophe</span><span className="digital"> Bisangwa</span></span>
-              </a>
-              <p>Scholar, logistics professional, and founder of SICP. Turning complex supply chains and data into measurable community impact across East Africa.</p>
-            </div>
-            <div>
-              <h5>Explore</h5>
-              <ul>
-                <li><a href="#about" onClick={(e) => handleSmoothScroll(e, "#about")}>About</a></li>
-                <li><a href="#services" onClick={(e) => handleSmoothScroll(e, "#services")}>Services</a></li>
-                <li><a href="#packages" onClick={(e) => handleSmoothScroll(e, "#packages")}>Engagement</a></li>
-                <li><a href="#work" onClick={(e) => handleSmoothScroll(e, "#work")}>Experience</a></li>
-              </ul>
-            </div>
-            <div>
-              <h5>Research</h5>
-              <ul>
-                <li><a href="#research" onClick={(e) => handleSmoothScroll(e, "#research")}>Publications</a></li>
-                <li><a href="https://orcid.org/0000-0003-3842-2961" target="_blank" rel="noopener noreferrer">ORCID</a></li>
-                <li><a href="https://www.researchgate.net/profile/Christophe-Bisangwa" target="_blank" rel="noopener noreferrer">ResearchGate</a></li>
-                <li><a href="#education" onClick={(e) => handleSmoothScroll(e, "#education")}>Education</a></li>
-              </ul>
-            </div>
-            <div>
-              <h5>Connect</h5>
-              <ul>
-                <li><a href="https://www.linkedin.com/in/dr-christophe-bisangwa-632613455/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-                <li><a href="https://github.com/chrisbi33/" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-                <li><a href="mailto:christophebisangwa@gmail.com">Email</a></li>
-                <li><Link to="/contact">Contact page</Link></li>
-              </ul>
-            </div>
+                <div style={{ marginTop: 16 }}>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: "0.18em",
+                      textTransform: "uppercase",
+                      color: "var(--text-subtle)",
+                      marginBottom: 6,
+                    }}
+                  >
+                    Message
+                  </label>
+                  <textarea
+                    name="message"
+                    value={formData.message}
+                    onChange={handleChange}
+                    required
+                    rows={5}
+                    placeholder="Tell me about your project or question..."
+                    style={{
+                      width: "100%",
+                      padding: "12px 14px",
+                      fontSize: 14,
+                      color: "var(--text-primary)",
+                      background: "var(--bg-deep)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 2,
+                      outline: "none",
+                      resize: "vertical",
+                      fontFamily: "inherit",
+                    }}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = "var(--accent-1)")}
+                    onBlur={(e) =>
+                      (e.currentTarget.style.borderColor = "var(--border-subtle)")
+                    }
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  style={{
+                    marginTop: 24,
+                    width: "100%",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 10,
+                    padding: "16px 24px",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: "0.18em",
+                    textTransform: "uppercase",
+                    background: "var(--text-primary)",
+                    color: "var(--bg-deep)",
+                    border: "none",
+                    borderRadius: 2,
+                    cursor: isLoading ? "not-allowed" : "pointer",
+                    opacity: isLoading ? 0.6 : 1,
+                    transition: "opacity 0.2s",
+                  }}
+                >
+                  {isLoading ? (
+                    <>
+                      <FaSpinner style={{ animation: "spin 1s linear infinite" }} /> Sending…
+                    </>
+                  ) : (
+                    <>
+                      <FaPaperPlane size={11} /> Send message
+                    </>
+                  )}
+                </button>
+              </form>
+            </PaperPanel>
           </div>
-          <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} Dr. Christophe Bisangwa. All rights reserved.</span>
-            <span><a href="#home" onClick={(e) => handleSmoothScroll(e, "#home")}>Back to top ↑</a></span>
+        </section>
+      </main>
+
+      {/* ═══════════════════════════════════════════════════════════
+          FOOTER
+          ═══════════════════════════════════════════════════════════ */}
+      <footer
+        style={{
+          borderTop: "1px solid var(--border-subtle)",
+          padding: "40px 24px",
+          background: "var(--bg-surface)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1280,
+            margin: "0 auto",
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 20,
+          }}
+        >
+          <div>
+            <p
+              className="font-display"
+              style={{
+                fontSize: 16,
+                fontWeight: 600,
+                color: "var(--text-primary)",
+              }}
+            >
+              Dr. Christophe Bisangwa
+            </p>
+            <p
+              style={{
+                marginTop: 4,
+                fontSize: 12,
+                color: "var(--text-subtle)",
+              }}
+            >
+              {CREDENTIALS_LINE}
+            </p>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+              fontSize: 12,
+              color: "var(--text-subtle)",
+            }}
+          >
+            <a
+              href={`mailto:${CONTACT_BLOCK.emails[0]}`}
+              style={{ color: "var(--text-subtle)", textDecoration: "none" }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--accent-1)")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-subtle)")}
+            >
+              <FaEnvelope size={14} />
+            </a>
+            <a
+              href={`https://${CONTACT_BLOCK.linkedin}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "var(--text-subtle)", textDecoration: "none" }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--accent-1)")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-subtle)")}
+            >
+              <FaLinkedin size={14} />
+            </a>
+            <a
+              href={`https://orcid.org/${CONTACT_BLOCK.orcid}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "var(--text-subtle)", textDecoration: "none" }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--accent-1)")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-subtle)")}
+            >
+              <FaOrcid size={14} />
+            </a>
           </div>
         </div>
       </footer>
 
-      <ToastContainer position="bottom-right" autoClose={5000} theme={theme} />
+      {/* ═══════════════════════════════════════════════════════════
+          PASSCODE MODAL
+          ═══════════════════════════════════════════════════════════ */}
+      <AnimatePresence>
+        {passcodeOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={closePasscode}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 9000,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 16,
+              background: "rgba(21,19,17,0.55)",
+              backdropFilter: "blur(12px)",
+            }}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="passcode-title"
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.96, opacity: 0, y: 8 }}
+              transition={{ duration: 0.28, ease: EASE }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: "relative",
+                width: "100%",
+                maxWidth: 440,
+                overflow: "hidden",
+                background: "var(--bg-surface)",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 4,
+                boxShadow: "0 40px 100px -30px rgba(21,19,17,0.55)",
+              }}
+            >
+              <div style={{ height: 3, background: "var(--accent-1)" }} />
+              <div style={{ padding: 28 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    gap: 16,
+                  }}
+                >
+                  <h3
+                    id="passcode-title"
+                    className="font-display"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      fontSize: "1.35rem",
+                      fontWeight: 600,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 36,
+                        height: 36,
+                        background: "rgba(176,74,47,0.1)",
+                        color: "var(--accent-1)",
+                        borderRadius: 2,
+                      }}
+                    >
+                      <FaLock size={14} />
+                    </span>
+                    {unlocked ? "Choose your CV" : "Passcode required"}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={closePasscode}
+                    aria-label="Close dialog"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: 32,
+                      height: 32,
+                      border: "1px solid var(--border-subtle)",
+                      background: "var(--bg-surface)",
+                      color: "var(--text-subtle)",
+                      borderRadius: 2,
+                      cursor: "pointer",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <FaTimes size={12} />
+                  </button>
+                </div>
+
+                {!unlocked ? (
+                  <form onSubmit={submitPasscode} style={{ marginTop: 20 }}>
+                    <p
+                      style={{
+                        fontSize: 14,
+                        lineHeight: 1.7,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      This CV is protected. Enter the passcode shared with you to
+                      unlock the download options.
+                    </p>
+                    <div style={{ marginTop: 20 }}>
+                      <label
+                        style={{
+                          display: "block",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          letterSpacing: "0.18em",
+                          textTransform: "uppercase",
+                          color: "var(--text-subtle)",
+                          marginBottom: 6,
+                        }}
+                      >
+                        Passcode
+                      </label>
+                      <div style={{ position: "relative" }}>
+                        <input
+                          type="password"
+                          value={passcode}
+                          onChange={(e) => {
+                            setPasscode(e.target.value);
+                            setPasscodeError("");
+                          }}
+                          placeholder="Enter passcode"
+                          autoFocus
+                          style={{
+                            width: "100%",
+                            padding: "12px 14px 12px 40px",
+                            fontSize: 14,
+                            color: "var(--text-primary)",
+                            background: "var(--bg-deep)",
+                            border: `1px solid ${
+                              passcodeError
+                                ? "var(--accent-1)"
+                                : "var(--border-subtle)"
+                            }`,
+                            borderRadius: 2,
+                            outline: "none",
+                          }}
+                          onFocus={(e) =>
+                            (e.currentTarget.style.borderColor = "var(--accent-1)")
+                          }
+                          onBlur={(e) => {
+                            if (!passcodeError)
+                              e.currentTarget.style.borderColor =
+                                "var(--border-subtle)";
+                          }}
+                        />
+                        <FaLock
+                          size={12}
+                          style={{
+                            position: "absolute",
+                            left: 14,
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            color: "var(--text-subtle)",
+                          }}
+                        />
+                      </div>
+                      {passcodeError && (
+                        <p
+                          style={{
+                            marginTop: 8,
+                            fontSize: 12,
+                            color: "var(--accent-1)",
+                          }}
+                        >
+                          {passcodeError}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      style={{
+                        marginTop: 24,
+                        width: "100%",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        padding: "14px 24px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        letterSpacing: "0.18em",
+                        textTransform: "uppercase",
+                        background: "var(--text-primary)",
+                        color: "var(--bg-deep)",
+                        border: "none",
+                        borderRadius: 2,
+                        cursor: "pointer",
+                        transition: "opacity 0.2s",
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.85")}
+                      onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                    >
+                      <FaUnlock size={11} /> Unlock
+                    </button>
+                  </form>
+                ) : (
+                  <div
+                    style={{
+                      marginTop: 20,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 12,
+                    }}
+                  >
+                    <p
+                      style={{
+                        fontSize: 14,
+                        lineHeight: 1.7,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      Unlocked. Choose the CV that fits your review:
+                    </p>
+                    {Object.entries(PDF_PROFILES).map(([key, profile]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => handleDownloadResume(key)}
+                        disabled={buildingPdf !== null}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 16,
+                          width: "100%",
+                          padding: "16px 18px",
+                          textAlign: "left",
+                          cursor: buildingPdf ? "not-allowed" : "pointer",
+                          background: "var(--bg-deep)",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: 2,
+                          transition: "border-color 0.2s",
+                          opacity: buildingPdf && buildingPdf !== key ? 0.5 : 1,
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.borderColor = "var(--accent-1)")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.borderColor = "var(--border-subtle)")
+                        }
+                      >
+                        <div>
+                          <p
+                            style={{
+                              fontSize: 14,
+                              fontWeight: 600,
+                              color: "var(--text-primary)",
+                            }}
+                          >
+                            {profile.heading}
+                          </p>
+                          <p
+                            style={{
+                              marginTop: 2,
+                              fontSize: 12,
+                              color: "var(--text-subtle)",
+                            }}
+                          >
+                            {profile.tagline}
+                          </p>
+                        </div>
+                        <span style={{ color: "var(--accent-1)", flexShrink: 0 }}>
+                          {buildingPdf === key ? (
+                            <FaSpinner style={{ animation: "spin 1s linear infinite" }} />
+                          ) : (
+                            <FaDownload size={14} />
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ToastContainer
+        position="bottom-right"
+        theme={theme === "dark" ? "dark" : "light"}
+      />
     </div>
   );
 }
